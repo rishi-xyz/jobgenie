@@ -1,0 +1,91 @@
+# Local development database for JobGenie.
+#
+# Postgres 18 + pgvector, pinned by exact tag. Do not loosen to `:pg18` —
+# that floating tag moves with every pgvector release and will drift the
+# vector extension version out from under the migrations.
+#
+#   bun run db:up      start and wait for health
+#   bun run db:down    stop (data survives)
+#   bun run db:reset   destroy the volume and re-init from scratch
+#
+# Note: Postgres 18 changed PGDATA to /var/lib/postgresql/18/docker and
+# declares its VOLUME at /var/lib/postgresql. The named volume below mounts
+# the parent accordingly. Mounting the pre-18 /var/lib/postgresql/data path
+# still found in most tutorials yields a container whose data does NOT
+# persist across recreation.
+
+name: jobgenie
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18
+    container_name: jobgenie-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jobgenie}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobgenie}
+      POSTGRES_DB: ${POSTGRES_DB:-jobgenie}
+    ports:
+      # 5433 on the host: avoids colliding with a system Postgres on 5432.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - jobgenie-pgdata:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgenie} -d ${POSTGRES_DB:-jobgenie}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    command:
+      # Dev-sized tuning. maintenance_work_mem and the parallel maintenance
+      # workers matter specifically for building the HNSW index in phase 4.2 —
+      # at the 64MB default an HNSW build on a non-trivial table spills to disk.
+      - postgres
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_parallel_maintenance_workers=4
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+
+  # Throwaway database for the vitest/playwright suites and CI. Data lives in
+  # tmpfs, so it is fast and guaranteed clean on every container start.
+  # Started only on demand:  docker compose --profile test up -d db-test
+  db-test:
+    image: pgvector/pgvector:0.8.7-pg18
+    container_name: jobgenie-db-test
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jobgenie}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobgenie}
+      POSTGRES_DB: ${POSTGRES_TEST_DB:-jobgenie_test}
+      PGDATA: /var/lib/postgresql/tmp/data
+    ports:
+      - "${POSTGRES_TEST_PORT:-5434}:5432"
+    volumes:
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/tmp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgenie} -d ${POSTGRES_TEST_DB:-jobgenie_test}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - maintenance_work_mem=256MB
+
+volumes:
+  jobgenie-pgdata:
+    name: jobgenie-pgdata
