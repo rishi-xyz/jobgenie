@@ -28,4 +28,6 @@ process.env.GITHUB_CLIENT_ID ??= "test-github-client-id";
 process.env.GITHUB_CLIENT_SECRET ??= "test-github-client-secret";
 /** 32 bytes, base64. A fixed test key so ciphertext is reproducible. */
 process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
+/** The scheduler's bearer token. Long enough to satisfy env.ts's min(16). */
+process.env.CRON_SECRET ??= "test-cron-secret-0123456789";
 process.env.LOG_LEVEL ??= "silent";

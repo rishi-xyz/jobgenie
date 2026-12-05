@@ -1,0 +1,89 @@
+# The scheduler, for a deployment that has no platform cron.
+#
+# Vercel's Hobby plan allows two cron jobs, evaluated once a day. This project
+# has five tasks and wants jobs:ingest every few hours, so vercel.json alone is
+# not enough on the free tier — these schedules are the ones that actually run,
+# and Vercel's are the fallback for a Pro deployment.
+#
+# Needs two repository secrets:
+#   CRON_SECRET  — the same value as the deployment's CRON_SECRET
+#   APP_URL      — https://<deployment host>, no trailing slash
+#
+# Nothing here runs against a branch deployment: a scheduled workflow only ever
+# runs on the default branch.
+
+name: Scheduled tasks
+
+on:
+  schedule:
+    # Job feeds, every three hours. Each adapter enforces its own minimum
+    # interval, so a source that asks for six hours is skipped on half of these
+    # rather than being fetched too often.
+    - cron: "0 */3 * * *"
+    # Embedding backfill, offset from ingestion so it picks up what was just
+    # written instead of racing it.
+    - cron: "30 */4 * * *"
+    # Daily maintenance, in the quiet hours: repair, insights, prune.
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Task to run
+        required: true
+        type: choice
+        options:
+          - jobs:ingest
+          - jobs:prune
+          - embeddings:backfill
+          - embeddings:repair
+          - insights:refresh
+
+concurrency:
+  # A long backfill must not be started again on top of itself.
+  group: cron-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'scheduled' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pick the tasks for this trigger
+        id: plan
+        env:
+          CRON: ${{ github.event.schedule }}
+          DISPATCHED: ${{ inputs.task }}
+        run: |
+          case "${DISPATCHED:-$CRON}" in
+            "0 */3 * * *")  tasks="jobs:ingest" ;;
+            "30 */4 * * *") tasks="embeddings:backfill" ;;
+            "15 3 * * *")   tasks="embeddings:repair insights:refresh jobs:prune" ;;
+            *)              tasks="${DISPATCHED}" ;;
+          esac
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+
+      - name: Run
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TASKS: ${{ steps.plan.outputs.tasks }}
+        run: |
+          : "${APP_URL:?set the APP_URL repository secret}"
+          : "${CRON_SECRET:?set the CRON_SECRET repository secret}"
+
+          failed=0
+          for task in $TASKS; do
+            echo "::group::$task"
+            # --max-time is above the route's own 300s budget, so a task that
+            # aborts itself still gets to answer with its result.
+            code=$(curl --silent --show-error --max-time 330 \
+              --output /tmp/cron-response.json --write-out '%{http_code}' \
+              --request POST "$APP_URL/api/cron/$task" \
+              --header "Authorization: Bearer $CRON_SECRET")
+
+            cat /tmp/cron-response.json; echo
+            echo "HTTP $code"
+            [ "$code" = "200" ] || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed

@@ -4,12 +4,11 @@ import { buildIndustrySlug } from "@/lib/industry-slug";
 import { log } from "@/lib/logger";
 import { client } from "@/lib/prisma";
 import { requireOnboardedUser } from "@/server/auth/require-user";
+import type { IndustryInsightsOutput } from "@/server/ai/prompts/industry-insights";
 import {
-  buildIndustryInsightsPrompt,
-  industryInsightsSchema,
-  type IndustryInsightsOutput,
-} from "@/server/ai/prompts/industry-insights";
-import { runStructured } from "@/server/ai/run";
+  generateIndustryInsights,
+  saveIndustryInsights,
+} from "@/server/insights/generate";
 import type { IndustryInsight } from "@/generated/prisma/client";
 
 const logger = log("dashboard");
@@ -17,38 +16,19 @@ const logger = log("dashboard");
 /**
  * Asks the model for industry data.
  *
- * Everything this function used to do by hand is now the gateway's job. Gone
- * from here: the `new GoogleGenerativeAI(env.GEMINI_API_KEY)` at module scope,
- * the markdown-fence strip, the bare `JSON.parse`, the two string->enum lookup
+ * Everything this used to do by hand is now the gateway's job. Gone from here:
+ * the `new GoogleGenerativeAI(env.GEMINI_API_KEY)` at module scope, the
+ * markdown-fence strip, the bare `JSON.parse`, the two string->enum lookup
  * tables, and the defensive field-by-field coercion that existed only because
- * nothing validated the shape.
- *
- * `runStructured` returns a value already validated against
- * `industryInsightsSchema`, whose `demandLevel` and `marketOutlook` are the
- * Prisma enums — so the result can go straight into the upsert.
+ * nothing validated the shape. The generation itself now lives in
+ * `@/server/insights/generate`, which `cron:insights:refresh` also calls.
  */
 export async function generateAIInsights(
   userId: string,
   industrySlug: string,
 ): Promise<IndustryInsightsOutput> {
-  const { system, prompt, schemaName, schemaDescription } = buildIndustryInsightsPrompt({
-    industrySlug,
-  });
-
-  const { object } = await runStructured({
-    userId,
-    feature: "INDUSTRY_INSIGHTS",
-    schema: industryInsightsSchema,
-    system,
-    prompt,
-    schemaName,
-    schemaDescription,
-  });
-
-  return object;
+  return generateIndustryInsights(userId, industrySlug);
 }
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Industry insights for the signed-in user, regenerating when stale.
@@ -86,18 +66,7 @@ export async function getIndustryInsights(): Promise<IndustryInsight | null> {
     throw error;
   }
 
-  const data = {
-    ...insights,
-    salaryRanges: insights.salaryRanges as never,
-    lastUpdated: new Date(),
-    nextUpdate: new Date(Date.now() + WEEK_MS),
-  };
-
-  const saved = await client.industryInsight.upsert({
-    where: { slug },
-    create: { slug, ...data },
-    update: data,
-  });
+  const saved = await saveIndustryInsights(slug, insights);
 
   // Onboarding deliberately leaves the FK null until the insight row exists,
   // so attach it the first time one is generated.

@@ -98,6 +98,47 @@ npm run start
 yarn start
 ```
 
+## Scheduled tasks
+
+Background work that used to happen on the request path — and some that never
+happened at all — runs as five named tasks:
+
+| Task                  | What it does                                                    |
+| --------------------- | --------------------------------------------------------------- |
+| `jobs:ingest`         | Fetches every job feed outside its minimum interval, then prunes |
+| `jobs:prune`          | Drops postings past each source's retention window              |
+| `embeddings:backfill` | Embeds and indexes changed documents, 200 at a time             |
+| `embeddings:repair`   | Re-embeds chunks left without a vector by a partial failure     |
+| `insights:refresh`    | Regenerates industry insights whose week has elapsed            |
+
+Run one locally:
+
+```bash
+bun run cron jobs:ingest          # or: bun run cron   to list them
+```
+
+In a deployment they are HTTP endpoints, guarded by a bearer token:
+
+```bash
+curl -X POST "$APP_URL/api/cron/jobs:ingest" -H "Authorization: Bearer $CRON_SECRET"
+```
+
+`CRON_SECRET` (`openssl rand -hex 32`) is **required**: with none set the
+endpoint answers 503 rather than running unauthenticated, because an open
+`/api/cron/jobs:ingest` is a free way for anyone to make the server hammer four
+job feeds until their rate limits suspend our access.
+
+Two schedules are committed, and they are not redundant. `vercel.json` is for a
+Pro deployment; `.github/workflows/cron.yml` is what actually runs on the free
+tier, where Vercel allows two cron jobs evaluated once a day and this project
+wants ingestion every three hours. The Actions workflow needs `APP_URL` and
+`CRON_SECRET` as repository secrets.
+
+Each task is bounded and idempotent: the schedule is at-least-once, a task
+aborts itself at its own budget rather than being cut off mid-write by the
+platform, and a failed run answers 500 so a monitor notices instead of showing a
+green run that quietly did nothing.
+
 ## Project Structure
 
 ```

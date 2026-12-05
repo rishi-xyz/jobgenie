@@ -35,7 +35,13 @@
     "test:e2e:ui": "playwright test --ui",
     "migrate:legacy": "bun run scripts/migrate-legacy.ts",
     "db:seed": "bun run prisma/seed.ts",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "cron": "bun --conditions=react-server scripts/cron.ts",
+    "cron:jobs:ingest": "bun --conditions=react-server scripts/cron.ts jobs:ingest",
+    "cron:jobs:prune": "bun --conditions=react-server scripts/cron.ts jobs:prune",
+    "cron:embeddings:backfill": "bun --conditions=react-server scripts/cron.ts embeddings:backfill",
+    "cron:embeddings:repair": "bun --conditions=react-server scripts/cron.ts embeddings:repair",
+    "cron:insights:refresh": "bun --conditions=react-server scripts/cron.ts insights:refresh"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.100",

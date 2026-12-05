@@ -335,6 +335,30 @@ async function pruneSource(adapter: JobSourceAdapter): Promise<number> {
   return count;
 }
 
+/**
+ * Sweeps every source's retention window without fetching anything.
+ *
+ * Ingestion already prunes the source it just fetched, so this exists for the
+ * case ingestion does not cover: a source that is failing, or inside its
+ * interval, still accumulates stale rows that nothing sweeps. Running it on its
+ * own schedule keeps retention a property of the data rather than a side effect
+ * of a successful fetch.
+ */
+export async function pruneStaleJobs(
+  options: { adapters?: JobSourceAdapter[] } = {},
+): Promise<{ pruned: number; bySource: Partial<Record<JobSource, number>> }> {
+  const bySource: Partial<Record<JobSource, number>> = {};
+  let pruned = 0;
+
+  for (const adapter of options.adapters ?? JOB_SOURCES) {
+    const count = await pruneSource(adapter);
+    bySource[adapter.source] = count;
+    pruned += count;
+  }
+
+  return { pruned, bySource };
+}
+
 /** The last run per source, for the admin page and /api/health (task 7.2). */
 export async function lastIngestionRuns() {
   const runs = await client.ingestionRun.findMany({
