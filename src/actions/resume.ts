@@ -11,6 +11,8 @@ import {
 } from "@/server/ai/prompts/resume-improve";
 import { aiResult, type AiActionResult } from "@/server/ai/result";
 import { runStructured } from "@/server/ai/run";
+import { log } from "@/lib/logger";
+import { indexResume } from "@/server/rag/indexer";
 
 /** Returns the user's primary resume, or the most recently updated one. */
 export async function getResume() {
@@ -35,6 +37,21 @@ export async function saveResume(content: string) {
     : await client.resume.create({
         data: { userId: user.id, title: "My resume", content, isPrimary: true },
       });
+
+  /**
+   * Re-index for retrieval (task 4.3). Best-effort on purpose: with no
+   * embedding provider configured the indexer throws, and a resume save must
+   * never fail because search is unavailable. The scheduled backfill picks up
+   * anything missed here.
+   */
+  try {
+    await indexResume(resume.id);
+  } catch (error) {
+    log("resume").warn(
+      { resumeId: resume.id, err: error instanceof Error ? error.message : "unknown" },
+      "failed to index resume for retrieval",
+    );
+  }
 
   revalidatePath("/resume");
   return resume;

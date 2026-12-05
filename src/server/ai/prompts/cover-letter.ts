@@ -16,7 +16,7 @@ import { capLength, UNTRUSTED_DATA_INSTRUCTION, wrapUntrusted } from "@/server/a
  * markdown blob.
  */
 
-export const PROMPT_VERSION = "cover-letter/2";
+export const PROMPT_VERSION = "cover-letter/3";
 
 export const coverLetterSchema = z.object({
   /** Markdown body of the letter. */
@@ -42,7 +42,11 @@ export type CoverLetterPromptInput = {
     bio: string | null;
     headline: string | null;
   };
-  /** Resume excerpts retrieved by RAG (task 4.3). Empty until then. */
+  /**
+   * Passages retrieved from the candidate's own resume, and from the posting
+   * when it is one we have indexed (task 4.3). Each arrives labelled `[S1]`,
+   * `[S2]` … so the letter can cite what it drew on.
+   */
   resumeExcerpts?: string[];
   tone?: "PROFESSIONAL" | "ENTHUSIASTIC" | "CONCISE" | "STORYTELLING";
 };
@@ -77,11 +81,19 @@ export function buildCoverLetterPrompt(input: CoverLetterPromptInput) {
   }
 
   if (input.resumeExcerpts?.length) {
+    const markers = input.resumeExcerpts
+      .map((excerpt) => excerpt.match(/^\[(S\d+)\]/)?.[1])
+      .filter(Boolean)
+      .join(", ");
+
     sections.push(
       "",
-      "## Resume excerpts",
-      "Draw concrete achievements from these. Do not invent any that are not present.",
-      wrapUntrusted("candidate-resume", input.resumeExcerpts.join("\n\n---\n\n")),
+      "## Retrieved excerpts",
+      "These are real passages from the candidate's own documents. Draw concrete achievements from them, and invent none that are not present.",
+      markers
+        ? `When a sentence rests on one of them, cite it inline as its marker (${markers}). Cite only these markers; never invent one.`
+        : "",
+      wrapUntrusted("candidate-documents", input.resumeExcerpts.join("\n\n---\n\n")),
     );
   }
 

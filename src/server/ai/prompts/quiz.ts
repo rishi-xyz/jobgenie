@@ -13,7 +13,7 @@ import { UNTRUSTED_DATA_INSTRUCTION, wrapUntrusted } from "@/server/ai/guardrail
  * reaches the database.
  */
 
-export const PROMPT_VERSION = "quiz-generate/2";
+export const PROMPT_VERSION = "quiz-generate/3";
 
 export const quizQuestionSchema = z.object({
   question: z.string().min(10).max(500),
@@ -46,7 +46,10 @@ export function buildQuizPrompt(input: {
   category?: "TECHNICAL" | "BEHAVIOURAL" | "SYSTEM_DESIGN" | "ROLE_SPECIFIC";
   difficulty?: "EASY" | "MEDIUM" | "HARD";
   count?: number;
-  /** Job posting text, when the set is grounded in a specific role (task 4.3). */
+  /**
+   * Retrieved passages: the posting being prepared for, and what the industry
+   * is currently asking about (task 4.3). Labelled `[S1]`, `[S2]` …
+   */
   jobContext?: string;
 }) {
   const category = input.category ?? "TECHNICAL";
@@ -75,9 +78,9 @@ export function buildQuizPrompt(input: {
   if (input.jobContext) {
     sections.push(
       "",
-      "## Target role",
-      "Ground the questions in the responsibilities described here.",
-      wrapUntrusted("job-posting", input.jobContext),
+      "## Retrieved context",
+      "Real passages from the target posting and from current industry reporting. Ground the questions in the responsibilities, tools and trends they describe — not in generic textbook material.",
+      wrapUntrusted("retrieved-context", input.jobContext),
     );
   }
 

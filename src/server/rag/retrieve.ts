@@ -60,6 +60,13 @@ export type RetrievalOptions = {
   candidates?: number;
   /** Score the shortlist with the cross-encoder. Costs a second model call. */
   rerank?: boolean;
+  /**
+   * Which legs to run. Both by default; a single leg is for measuring what
+   * each contributes (tests/rag) and for diagnosing a bad result, not for
+   * ordinary use — the whole point of the design is that neither leg is
+   * sufficient alone.
+   */
+  legs?: ("vector" | "text")[];
   signal?: AbortSignal;
   /** Test seams. */
   embeddingModel?: EmbeddingModel;
@@ -134,10 +141,16 @@ export async function retrieve(
   // something to disagree about.
   const candidates = options.candidates ?? Math.max(20, limit * 4);
 
-  const vector = await embedQuery(trimmed, {
-    model: options.embeddingModel,
-    signal: options.signal,
-  });
+  const legs = options.legs ?? ["vector", "text"];
+  const useVector = legs.includes("vector");
+  const useText = legs.includes("text");
+  if (!useVector && !useText) return [];
+
+  // Embedded even when only the text leg runs? No: the query embedding is the
+  // one part of this that costs neurons.
+  const vector = useVector
+    ? await embedQuery(trimmed, { model: options.embeddingModel, signal: options.signal })
+    : null;
 
   const where = buildFilters(options.filters ?? {});
 
@@ -149,7 +162,9 @@ export async function retrieve(
   const [vectorRows, textRows] = await client.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('hnsw.ef_search', ${String(HNSW_EF_SEARCH)}, true)`;
 
-    const vectorLeg = await tx.$queryRaw<LegRow[]>`
+    const vectorLeg = !vector
+      ? []
+      : await tx.$queryRaw<LegRow[]>`
       SELECT c.id              AS "chunkId",
              c."documentId"    AS "documentId",
              d.kind            AS kind,
@@ -173,7 +188,9 @@ export async function retrieve(
      * quoted phrases and `-exclusions` the way a user expects from a search
      * box, and it never throws on syntax the way `to_tsquery` does.
      */
-    const textLeg = await tx.$queryRaw<LegRow[]>`
+    const textLeg = !useText
+      ? []
+      : await tx.$queryRaw<LegRow[]>`
       SELECT c.id              AS "chunkId",
              c."documentId"    AS "documentId",
              d.kind            AS kind,

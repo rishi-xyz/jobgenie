@@ -14,6 +14,7 @@ import {
 } from "@/server/ai/prompts/quiz";
 import { aiResult, type AiActionResult } from "@/server/ai/result";
 import { runStructured } from "@/server/ai/run";
+import { groundInterview, type Citation } from "@/server/rag/ground";
 
 const logger = log("interview");
 
@@ -36,13 +37,34 @@ export type SubmittedAnswer = {
   selectedIndex: number | null;
 };
 
+export type GeneratedQuiz = {
+  questions: GeneratedQuestion[];
+  /** What the set was grounded in, for the UI's source chips (task 4.4). */
+  citations: Citation[];
+};
+
 export async function generateQuiz(options?: {
   category?: "TECHNICAL" | "BEHAVIOURAL" | "SYSTEM_DESIGN" | "ROLE_SPECIFIC";
   difficulty?: "EASY" | "MEDIUM" | "HARD";
   count?: number;
-}): Promise<AiActionResult<GeneratedQuestion[]>> {
+  /** Prepare for one specific posting. */
+  jobId?: string | null;
+}): Promise<AiActionResult<GeneratedQuiz>> {
   const user = await requireUserForAction();
   const profile = user.profile;
+
+  /**
+   * Retrieval (task 4.3). Without it the questions came from the model's idea
+   * of the industry; with it they come from the posting being prepared for and
+   * from what the field is currently reporting on.
+   */
+  const grounding = await groundInterview({
+    userId: user.id,
+    industry: profile?.industry ?? null,
+    skills: profile?.skills ?? [],
+    jobId: options?.jobId ?? null,
+    industrySlug: profile?.industrySlug ?? null,
+  });
 
   const { system, prompt, schemaName, schemaDescription } = buildQuizPrompt({
     industry: profile?.industry ?? null,
@@ -50,6 +72,7 @@ export async function generateQuiz(options?: {
     category: options?.category,
     difficulty: options?.difficulty,
     count: options?.count,
+    jobContext: grounding.excerpts.length ? grounding.excerpts.join("\n\n---\n\n") : undefined,
   });
 
   return aiResult(async () => {
@@ -65,7 +88,7 @@ export async function generateQuiz(options?: {
 
     // No post-parse filtering needed: the schema already guarantees 4 options
     // and an in-range correctIndex for every question.
-    return object.questions;
+    return { questions: object.questions, citations: grounding.citations };
   });
 }
 

@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { generateQuiz, saveQuizResult, type SubmittedAnswer } from "@/actions/interview";
 import QuizResult from "@/components/interview/quiz-result";
+import SourceChips from "@/components/rag/source-chips";
 import useFetch from "@/hooks/use-fetch";
 import { unwrapAiResult } from "@/lib/ai-result";
 import type { QuizAttemptWithAnswers, QuizQuestion } from "@/types/interview";
@@ -24,7 +25,8 @@ export default function Quiz() {
 
   // The action returns a typed result so a quota message survives to the
   // client; unwrap it once here and the rest of the component is unchanged.
-  const quizData: QuizQuestion[] | undefined = quizResult?.ok ? quizResult.data : undefined;
+  const quiz = quizResult?.ok ? quizResult.data : undefined;
+  const quizData: QuizQuestion[] | undefined = quiz?.questions;
 
   const {
     loading: savingResult,
@@ -129,8 +131,8 @@ export default function Quiz() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            This quiz contains 10 questions specific to your industry and skills. Take your time and
-            choose the best answer for each question.
+            This quiz contains 10 questions drawn from your industry, your skills and current
+            reporting on your field. Take your time and choose the best answer for each question.
           </p>
         </CardContent>
         <CardFooter>
@@ -175,20 +177,28 @@ export default function Quiz() {
           </div>
         )}
       </CardContent>
-      <CardFooter className="flex justify-between">
-        {!showExplanation && (
-          <Button
-            onClick={() => setShowExplanation(true)}
-            variant="outline"
-            disabled={!hasAnswered}
-          >
-            Show Explanation
+      <CardFooter className="flex flex-col gap-4">
+        {/* What the questions were grounded in, so a user can see the set came
+            from real postings and reporting rather than the model's idea of
+            the field. */}
+        {quiz?.citations.length ? (
+          <SourceChips citations={quiz.citations} className="w-full" />
+        ) : null}
+        <div className="flex w-full justify-between">
+          {!showExplanation && (
+            <Button
+              onClick={() => setShowExplanation(true)}
+              variant="outline"
+              disabled={!hasAnswered}
+            >
+              Show Explanation
+            </Button>
+          )}
+          <Button onClick={handleNext} disabled={!hasAnswered || savingResult} className="ml-auto">
+            {savingResult && <BarLoader className="mt-4" width={"100%"} color="gray" />}
+            {currentQuestion < quizData.length - 1 ? "Next Question" : "Finish Quiz"}
           </Button>
-        )}
-        <Button onClick={handleNext} disabled={!hasAnswered || savingResult} className="ml-auto">
-          {savingResult && <BarLoader className="mt-4" width={"100%"} color="gray" />}
-          {currentQuestion < quizData.length - 1 ? "Next Question" : "Finish Quiz"}
-        </Button>
+        </div>
       </CardFooter>
     </Card>
   );

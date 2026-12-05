@@ -20,7 +20,10 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/integration/**/*.test.ts"],
+    // tests/rag is the retrieval-quality harness: same requirements (a real
+    // Postgres with pgvector), and it reports numbers rather than only
+    // passing or failing.
+    include: ["tests/integration/**/*.test.ts", "tests/rag/**/*.test.ts"],
     setupFiles: ["tests/setup/env.ts"],
     globals: false,
     // These share one database, so they must not run concurrently.

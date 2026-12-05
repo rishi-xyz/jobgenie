@@ -11,6 +11,7 @@ import {
 } from "@/server/ai/prompts/cover-letter";
 import { aiResult, type AiActionResult } from "@/server/ai/result";
 import { runStructured } from "@/server/ai/run";
+import { groundCoverLetter, linkCitations, type Citation } from "@/server/rag/ground";
 import type { CoverLetter } from "@/generated/prisma/client";
 
 type CoverLetterData = {
@@ -18,6 +19,8 @@ type CoverLetterData = {
   companyName: string;
   jobDescription: string;
   tone?: CoverLetterPromptInput["tone"];
+  /** Set when generating from a saved posting rather than pasted text. */
+  jobId?: string | null;
 };
 
 /**
@@ -36,6 +39,8 @@ export type GeneratedCoverLetter = CoverLetter & {
   subject: string;
   highlightedSkills: string[];
   gaps: string[];
+  /** What the letter was grounded in, for the UI's source chips (task 4.4). */
+  citations: Citation[];
 };
 
 export async function generateCoverLetter(
@@ -43,6 +48,21 @@ export async function generateCoverLetter(
 ): Promise<AiActionResult<GeneratedCoverLetter>> {
   const user = await requireUserForAction();
   const profile = user.profile;
+
+  /**
+   * Retrieval (task 4.3). The prompt used to get four profile fields and a job
+   * description, so every concrete achievement in the letter was invented.
+   * It now gets the passages from the user's own resume that this posting is
+   * closest to — and, when the posting is one we have indexed, its own
+   * requirement passages.
+   */
+  const grounding = await groundCoverLetter({
+    userId: user.id,
+    jobTitle: data.jobTitle,
+    companyName: data.companyName,
+    jobDescription: data.jobDescription,
+    jobId: data.jobId ?? null,
+  });
 
   const { system, prompt, schemaName, schemaDescription } = buildCoverLetterPrompt({
     jobTitle: data.jobTitle,
@@ -56,6 +76,7 @@ export async function generateCoverLetter(
       bio: profile?.bio ?? null,
       headline: profile?.headline ?? null,
     },
+    resumeExcerpts: grounding.excerpts,
   });
 
   return aiResult(async () => {
@@ -75,10 +96,14 @@ export async function generateCoverLetter(
     const coverLetter = await client.coverLetter.create({
       data: {
         userId: user.id,
-        content: object.content,
+        jobId: data.jobId ?? null,
+        // Markers the model used become links; ones it invented are removed
+        // rather than rendered as a citation to a source that never existed.
+        content: linkCitations(object.content, grounding.citations),
         jobDescription: data.jobDescription,
         companyName: data.companyName,
         jobTitle: data.jobTitle,
+        tone: data.tone ?? "PROFESSIONAL",
         status: "COMPLETED",
       },
     });
@@ -86,12 +111,15 @@ export async function generateCoverLetter(
     revalidatePath("/ai-cover-letter");
 
     // The structured extras are returned but not persisted: CoverLetter has
-    // no column for them yet. Task 5.x adds those.
+    // no column for them yet. Task 5.x adds those, which is also when a
+    // reopened letter will show its sources again rather than only the
+    // freshly generated one.
     return {
       ...coverLetter,
       subject: object.subject,
       highlightedSkills: object.highlightedSkills,
       gaps: object.gaps,
+      citations: grounding.citations,
     };
   });
 }
