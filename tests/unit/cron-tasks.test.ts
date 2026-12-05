@@ -15,10 +15,12 @@ const pruneStaleJobs = vi.fn();
 const backfill = vi.fn();
 const repairMissingEmbeddings = vi.fn();
 const refreshStaleInsights = vi.fn();
+const computeAllMatches = vi.fn();
 
 vi.mock("@/server/jobs/ingest", () => ({ ingestJobs, pruneStaleJobs }));
 vi.mock("@/server/rag/indexer", () => ({ backfill, repairMissingEmbeddings }));
 vi.mock("@/server/insights/refresh", () => ({ refreshStaleInsights }));
+vi.mock("@/server/jobs/compute", () => ({ computeAllMatches }));
 
 const { CRON_TASKS, CRON_TASK_NAMES, isCronTaskName, runCronTask } =
   await import("@/server/cron/tasks");
@@ -36,6 +38,7 @@ beforeEach(() => {
   backfill.mockResolvedValue({ created: 1, updated: 0, unchanged: 0, failed: 0, tokensUsed: 10 });
   repairMissingEmbeddings.mockResolvedValue({ repaired: 4, tokensUsed: 40 });
   refreshStaleInsights.mockResolvedValue({ refreshed: 1, skipped: 0, failed: 0, slugs: [] });
+  computeAllMatches.mockResolvedValue({ users: 2, scored: 800, written: 800, failed: 0 });
 });
 
 afterEach(() => {
@@ -52,6 +55,7 @@ describe("the registry", () => {
       "jobs:prune",
       "embeddings:backfill",
       "embeddings:repair",
+      "matches:compute",
       "insights:refresh",
     ]);
   });
@@ -70,7 +74,7 @@ describe("the registry", () => {
 
   it("recognises only the names it registered", () => {
     expect(isCronTaskName("jobs:ingest")).toBe(true);
-    expect(isCronTaskName("matches:compute")).toBe(false);
+    expect(isCronTaskName("digest:build")).toBe(false);
     // The registry is a plain object, so a prototype key must not pass.
     expect(isCronTaskName("toString")).toBe(false);
     expect(isCronTaskName("__proto__")).toBe(false);

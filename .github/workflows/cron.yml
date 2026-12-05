@@ -36,6 +36,7 @@ on:
           - jobs:prune
           - embeddings:backfill
           - embeddings:repair
+          - matches:compute
           - insights:refresh
 
 concurrency:
@@ -56,7 +57,7 @@ jobs:
         run: |
           case "${DISPATCHED:-$CRON}" in
             "0 */3 * * *")  tasks="jobs:ingest" ;;
-            "30 */4 * * *") tasks="embeddings:backfill" ;;
+            "30 */4 * * *") tasks="embeddings:backfill matches:compute" ;;
             "15 3 * * *")   tasks="embeddings:repair insights:refresh jobs:prune" ;;
             *)              tasks="${DISPATCHED}" ;;
           esac

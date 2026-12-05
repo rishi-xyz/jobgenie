@@ -1,6 +1,7 @@
 import "server-only";
 
 import { log } from "@/lib/logger";
+import { computeAllMatches } from "@/server/jobs/compute";
 import { ingestJobs, pruneStaleJobs } from "@/server/jobs/ingest";
 import { backfill, repairMissingEmbeddings } from "@/server/rag/indexer";
 import { refreshStaleInsights } from "@/server/insights/refresh";
@@ -16,8 +17,8 @@ import { refreshStaleInsights } from "@/server/insights/refresh";
  *
  * **A task is registered only when it is implemented.** A task that answers
  * "not implemented" is worse than a 404: the scheduler reports success, the
- * dashboard shows a green run, and nothing happened. `matches:compute` and
- * `digest:build` arrive with the features they belong to (5.3, 5.6).
+ * dashboard shows a green run, and nothing happened. `digest:build` arrives
+ * with the feature it belongs to (5.6).
  *
  * **Every task is bounded and idempotent.** Each one can be killed halfway and
  * run again — the schedule is at-least-once, not exactly-once, and a retry
@@ -29,7 +30,12 @@ import { refreshStaleInsights } from "@/server/insights/refresh";
 const logger = log("cron");
 
 export type CronTaskName =
-  "jobs:ingest" | "jobs:prune" | "embeddings:backfill" | "embeddings:repair" | "insights:refresh";
+  | "jobs:ingest"
+  | "jobs:prune"
+  | "embeddings:backfill"
+  | "embeddings:repair"
+  | "matches:compute"
+  | "insights:refresh";
 
 export type CronTask = {
   name: CronTaskName;
@@ -98,6 +104,22 @@ export const CRON_TASKS: Record<CronTaskName, CronTask> = {
        * notices: retrieval just quietly returns less.
        */
       return { ...(await repairMissingEmbeddings({ limit: 300, signal })) };
+    },
+  },
+
+  "matches:compute": {
+    name: "matches:compute",
+    description: "Score every onboarded user's profile and resume against recent postings.",
+    maxDurationMs: 5 * 60_000,
+    async run({ signal }) {
+      /**
+       * Scheduled rather than computed per request, because the useful
+       * ordering is "best matches first" across every recent posting — which
+       * cannot be paginated out of a function that only scores the page it is
+       * showing. It costs no model calls: the one learned signal is the
+       * embedding similarity, already paid for at indexing time.
+       */
+      return { ...(await computeAllMatches({ signal })) };
     },
   },
 

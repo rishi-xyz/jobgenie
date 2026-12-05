@@ -11,6 +11,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { industries } from "../src/data/industries.js";
+import { scoreJob } from "../src/server/jobs/match.js";
 import { slugifySegment } from "../src/lib/industry-slug.js";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 
@@ -326,7 +327,10 @@ async function seedDemoUser() {
     seniority: "SENIOR" as const,
     location: "Bengaluru, IN",
     workMode: "REMOTE" as const,
-    salaryExpectation: 140_000,
+    // Minor units, as the column's doc comment says and /settings/profile
+    // writes it (input × 100). As 140_000 this read as a $1,400 target, so
+    // every posting scored as "above your target".
+    salaryExpectation: 14_000_000,
     salaryCurrency: "USD",
     industry: "tech",
     subIndustry: "software-development",
@@ -529,26 +533,64 @@ async function seedDemoUser() {
   }
 
   // --- job matches, so /jobs has scores on first load ---
-  const matchJobs = await prisma.job.findMany({ take: 12, orderBy: { publishedAt: "desc" } });
-  for (const [i, job] of matchJobs.entries()) {
-    const score = 95 - i * 4;
+  /**
+   * Scored by the real engine rather than by `95 - i * 4`.
+   *
+   * The hand-written version drifted the moment the engine existed: its
+   * reasons used a `SKILL_OVERLAP` kind the engine never emits and weights on
+   * a 0-1 scale where the engine reports points out of 100, so every seeded
+   * card rendered differently from every computed one. Seeding through
+   * `scoreJob` means the demo data is the same shape as production data, and
+   * a change to the weights shows up in development immediately.
+   *
+   * No embedding is passed: the seed has no vectors, which is exactly the
+   * state a fresh install is in before the first `cron:embeddings:backfill`.
+   */
+  /**
+   * Replaced, not topped up. Which 12 postings are "most recent" changes every
+   * time ingestion runs, so upserting by (user, job) left the previous run's
+   * rows behind — and after the matcher landed, a seeded database held two
+   * generations of reasons in two different shapes at once.
+   */
+  await prisma.jobMatch.deleteMany({ where: { userId: user.id } });
+
+  const pool = await prisma.job.findMany({ take: 200, orderBy: { publishedAt: "desc" } });
+  const candidate = {
+    skills: profile.skills,
+    targetRoles: profile.targetRoles,
+    seniority: profile.seniority,
+    yearsExperience: profile.yearsExperience,
+    location: profile.location,
+    workMode: profile.workMode,
+    salaryExpectation: profile.salaryExpectation,
+    salaryCurrency: profile.salaryCurrency,
+  };
+
+  /**
+   * The best twelve of a wider pool, not the newest twelve. Scoring only the
+   * most recent postings left the demo dashboard topping out in the forties,
+   * since which jobs happen to be newest has nothing to do with this profile.
+   */
+  const matchJobs = pool
+    .map((job) => ({ job, result: scoreJob(candidate, job, null) }))
+    .sort((a, b) => b.result.score - a.result.score)
+    .slice(0, 12);
+
+  for (const { job, result } of matchJobs) {
     await prisma.jobMatch.upsert({
       where: { userId_jobId: { userId: user.id, jobId: job.id } },
       create: {
         userId: user.id,
         jobId: job.id,
-        score,
-        reasons: [
-          {
-            kind: "SKILL_OVERLAP",
-            detail: `Shares ${job.tags.slice(0, 2).join(" and ")}`,
-            weight: 0.6,
-          },
-          { kind: "SENIORITY", detail: "Matches your 6 years of experience", weight: 0.25 },
-        ],
-        missingSkills: job.tags.filter((t) => !["TypeScript", "Go", "Postgres"].includes(t)),
+        score: result.score,
+        reasons: result.reasons,
+        missingSkills: result.missingSkills,
       },
-      update: { score },
+      update: {
+        score: result.score,
+        reasons: result.reasons,
+        missingSkills: result.missingSkills,
+      },
     });
   }
 

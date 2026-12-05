@@ -109,6 +109,7 @@ happened at all — runs as five named tasks:
 | `jobs:prune`          | Drops postings past each source's retention window              |
 | `embeddings:backfill` | Embeds and indexes changed documents, 200 at a time             |
 | `embeddings:repair`   | Re-embeds chunks left without a vector by a partial failure     |
+| `matches:compute`     | Scores every onboarded profile against recent postings          |
 | `insights:refresh`    | Regenerates industry insights whose week has elapsed            |
 
 Run one locally:
