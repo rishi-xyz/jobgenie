@@ -4,20 +4,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/src/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/src/components/ui/card";
-import { Input } from "@/src/components/ui/input";
-import { Label } from "@/src/components/ui/label";
-import { Textarea } from "@/src/components/ui/textarea";
-import { generateCoverLetter } from "@/src/actions/cover-letter";
-import useFetch from "@/src/hooks/use-fetch";
-import { coverLetterSchema } from "@/src/lib/schema";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { generateCoverLetter } from "@/actions/cover-letter";
+import useFetch from "@/hooks/use-fetch";
+import { unwrapAiResult } from "@/lib/ai-result";
+import { coverLetterSchema } from "@/lib/schema";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
@@ -42,25 +37,24 @@ export default function CoverLetterGenerator() {
     data: generatedLetter,
   } = useFetch(generateCoverLetter);
 
-  // Update content when letter is generated
+  // The action returns a typed result rather than throwing, because Next
+  // replaces a thrown server-action error's message in production — so the
+  // "you are out of tokens, here is when it resets" detail would be lost.
   useEffect(() => {
-    if (generatedLetter) {
-      toast.success("Cover letter generated successfully!");
-      router.push(`/ai-cover-letter/${generatedLetter.id}`);
-      reset();
-    }
+    if (!generatedLetter) return;
+
+    const letter = unwrapAiResult(generatedLetter, {
+      fallback: "Failed to generate cover letter",
+    });
+    if (!letter) return;
+
+    toast.success("Cover letter generated successfully!");
+    router.push(`/ai-cover-letter/${letter.id}`);
+    reset();
   }, [generatedLetter, reset, router]);
 
   const onSubmit = async (data: CoverLetterFormData) => {
-    try {
-      await generateLetterFn(data);
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message || "Failed to generate cover letter");
-      } else {
-        toast.error("Failed to generate cover letter");
-      }
-    }
+    await generateLetterFn(data);
   };
 
   return (
@@ -83,23 +77,15 @@ export default function CoverLetterGenerator() {
                   {...register("companyName")}
                 />
                 {errors.companyName && (
-                  <p className="text-sm text-red-500">
-                    {errors.companyName.message}
-                  </p>
+                  <p className="text-sm text-red-500">{errors.companyName.message}</p>
                 )}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="jobTitle">Job Title</Label>
-                <Input
-                  id="jobTitle"
-                  placeholder="Enter job title"
-                  {...register("jobTitle")}
-                />
+                <Input id="jobTitle" placeholder="Enter job title" {...register("jobTitle")} />
                 {errors.jobTitle && (
-                  <p className="text-sm text-red-500">
-                    {errors.jobTitle.message}
-                  </p>
+                  <p className="text-sm text-red-500">{errors.jobTitle.message}</p>
                 )}
               </div>
             </div>
@@ -113,9 +99,7 @@ export default function CoverLetterGenerator() {
                 {...register("jobDescription")}
               />
               {errors.jobDescription && (
-                <p className="text-sm text-red-500">
-                  {errors.jobDescription.message}
-                </p>
+                <p className="text-sm text-red-500">{errors.jobDescription.message}</p>
               )}
             </div>
 

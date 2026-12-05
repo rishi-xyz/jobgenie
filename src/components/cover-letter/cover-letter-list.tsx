@@ -2,16 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import {  Eye, Trash2 } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/src/components/ui/card";
-import { Button } from "@/src/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,8 +15,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/src/components/ui/alert-dialog";
-import { deleteCoverLetter } from "@/src/actions/cover-letter";
+} from "@/components/ui/alert-dialog";
+import { deleteCoverLetter } from "@/actions/cover-letter";
 import { useState } from "react";
 
 interface CoverLetter {
@@ -47,7 +41,7 @@ export default function CoverLetterList({ coverLetters }: { coverLetters: CoverL
       toast.success("Cover letter deleted successfully");
       router.refresh();
     } catch (error: unknown) {
-      toast.error("Failed to delete cover letter",error!);
+      toast.error("Failed to delete cover letter", error!);
     }
   };
 
@@ -56,9 +50,7 @@ export default function CoverLetterList({ coverLetters }: { coverLetters: CoverL
       <Card>
         <CardHeader>
           <CardTitle>No Cover Letters Yet</CardTitle>
-          <CardDescription>
-            Create your first cover letter to get started
-          </CardDescription>
+          <CardDescription>Create your first cover letter to get started</CardDescription>
         </CardHeader>
       </Card>
     );
@@ -73,7 +65,7 @@ export default function CoverLetterList({ coverLetters }: { coverLetters: CoverL
             <CardDescription>{coverLetter.companyName}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex justify-between items-center">
+            <div className="flex items-center justify-between">
               <div className="text-sm text-muted-foreground">
                 Created {format(new Date(coverLetter.createdAt), "PPP")}
               </div>
@@ -85,11 +77,7 @@ export default function CoverLetterList({ coverLetters }: { coverLetters: CoverL
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setDeleteId(coverLetter.id)}
-                >
+                <Button variant="ghost" size="icon" onClick={() => setDeleteId(coverLetter.id)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

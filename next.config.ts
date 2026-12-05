@@ -1,7 +1,63 @@
 import type { NextConfig } from "next";
 
+/**
+ * Security headers applied to every response.
+ *
+ * Content-Security-Policy is deliberately absent: a useful CSP for Next.js
+ * needs a per-request nonce for its inline bootstrap scripts, which has to be
+ * generated in the proxy (middleware). It is added in task 2.3 alongside
+ * src/proxy.ts rather than shipped here as a header that would either break
+ * hydration or be so loose as to be decorative.
+ */
+const securityHeaders = [
+  // Opt out of MIME sniffing.
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Don't leak full URLs (which can contain ids) to third parties.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // No framing: this app has no embeddable surface.
+  { key: "X-Frame-Options", value: "DENY" },
+  // Drop browser features the app never uses.
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=()",
+  },
+  // HSTS. Harmless on localhost (browsers ignore it for http://localhost).
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains; preload",
+  },
+  { key: "X-DNS-Prefetch-Control", value: "on" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Emit a self-contained server bundle for the production Docker image (7.2).
+  output: "standalone",
+
+  // Generates types for route literals so a typo'd <Link href> fails the build.
+  typedRoutes: true,
+
+  images: {
+    remotePatterns: [
+      // OAuth profile pictures. The User.imageUrl column already stores these,
+      // but next/image would have refused to render them: there was no
+      // remotePatterns entry at all.
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "avatars.githubusercontent.com" },
+      // Company logos from the ingested job feeds are added in task 5.1, once
+      // the set of hosts each source uses is known.
+    ],
+  },
+
+  experimental: {
+    serverActions: {
+      // Resume and job-description payloads are larger than the 1MB default.
+      bodySizeLimit: "4mb",
+    },
+  },
+
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 
 export default nextConfig;

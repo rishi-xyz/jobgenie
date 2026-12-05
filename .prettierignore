@@ -1,0 +1,7 @@
+.next/
+node_modules/
+bun.lock
+src/generated/
+prisma/migrations/
+next-env.d.ts
+*.md

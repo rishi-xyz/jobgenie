@@ -32,7 +32,11 @@ services:
       - jobgenie-pgdata:/var/lib/postgresql
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgenie} -d ${POSTGRES_DB:-jobgenie}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgenie} -d ${POSTGRES_DB:-jobgenie}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -64,13 +68,19 @@ services:
       POSTGRES_DB: ${POSTGRES_TEST_DB:-jobgenie_test}
       PGDATA: /var/lib/postgresql/tmp/data
     ports:
-      - "${POSTGRES_TEST_PORT:-5434}:5432"
+      # 5435, not 5434: 5434 is a common second-Postgres port and collides
+      # with other projects. Override with POSTGRES_TEST_PORT if needed.
+      - "${POSTGRES_TEST_PORT:-5435}:5432"
     volumes:
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     tmpfs:
       - /var/lib/postgresql/tmp
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgenie} -d ${POSTGRES_TEST_DB:-jobgenie_test}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgenie} -d ${POSTGRES_TEST_DB:-jobgenie_test}",
+        ]
       interval: 2s
       timeout: 5s
       retries: 30

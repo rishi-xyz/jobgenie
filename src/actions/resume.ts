@@ -1,104 +1,85 @@
 "use server";
 
-import { client } from "@/src/lib/prisma";
-import { onAuthenticatedUser } from "./auth";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { revalidatePath } from "next/cache";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+import { client } from "@/lib/prisma";
+import { requireUserForAction } from "@/server/auth/require-user";
+import {
+  buildResumeImprovePrompt,
+  resumeImproveSchema,
+  type ResumeImproveOutput,
+} from "@/server/ai/prompts/resume-improve";
+import { aiResult, type AiActionResult } from "@/server/ai/result";
+import { runStructured } from "@/server/ai/run";
+
+/** Returns the user's primary resume, or the most recently updated one. */
+export async function getResume() {
+  const user = await requireUserForAction();
+  return client.resume.findFirst({
+    where: { userId: user.id },
+    orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }],
+  });
+}
 
 export async function saveResume(content: string) {
-    const auth = await onAuthenticatedUser();
-    if (!auth.user) throw new Error("Unauthorized");
+  const user = await requireUserForAction();
 
-    const user = await client.user.findUnique({
-        where: { authUserId: auth.user.email },
-    });
+  const existing = await client.resume.findFirst({
+    where: { userId: user.id },
+    orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }],
+    select: { id: true },
+  });
 
-    if (!user) throw new Error("User not found");
+  const resume = existing
+    ? await client.resume.update({ where: { id: existing.id }, data: { content } })
+    : await client.resume.create({
+        data: { userId: user.id, title: "My resume", content, isPrimary: true },
+      });
 
-    try {
-        const resume = await client.resume.upsert({
-            where: {
-                userId: user.id,
-            },
-            update: {
-                content,
-            },
-            create: {
-                userId: user.id,
-                content,
-            },
-        });
-
-        revalidatePath("/resume");
-        return resume;
-    } catch (error) {
-        console.error("Error saving resume:", error);
-        throw new Error("Failed to save resume");
-    }
+  revalidatePath("/resume");
+  return resume;
 }
 
-export async function getResume() {
-    const auth = await onAuthenticatedUser();
-    if (!auth.user) throw new Error("Unauthorized");
-
-    const user = await client.user.findUnique({
-        where: { authUserId: auth.user.email },
-    });
-
-    if (!user) throw new Error("User not found");
-
-    return await client.resume.findUnique({
-        where: {
-            userId: user.id,
-        },
-    });
-}
-
+/**
+ * Strengthens one resume entry.
+ *
+ * `current` used to be interpolated into the prompt inside double quotes:
+ * `Current content: "${current}"`. Any quote character in the user's own text
+ * closed that string early, which made the rest of the prompt steerable by
+ * whatever followed. It is now a length-capped `<untrusted_data>` block.
+ *
+ * Returns the rationale and missing metrics alongside the text, so the UI can
+ * show what changed instead of silently overwriting the user's words — and so
+ * the model has somewhere to put "a number would help here" rather than
+ * inventing one.
+ */
 export async function improveWithAI({
-    current,
-    type
+  current,
+  type,
 }: {
-    current: string,
-    type: string
-}) {
-    const auth = await onAuthenticatedUser();
-    if (!auth.user) throw new Error("Unauthorized");
+  current: string;
+  type: string;
+}): Promise<AiActionResult<ResumeImproveOutput>> {
+  const user = await requireUserForAction();
 
-    const user = await client.user.findUnique({
-        where: { authUserId: auth.user.email },
-        include: {
-            industryInsight: true,
-        },
+  const { system, prompt, schemaName, schemaDescription } = buildResumeImprovePrompt({
+    current,
+    type,
+    industry: user.profile?.industry ?? null,
+    skills: user.profile?.skills ?? [],
+  });
+
+  return aiResult(async () => {
+    const { object } = await runStructured({
+      userId: user.id,
+      feature: "RESUME_IMPROVE",
+      schema: resumeImproveSchema,
+      system,
+      prompt,
+      schemaName,
+      schemaDescription,
     });
 
-    if (!user) throw new Error("User not found");
-
-    const prompt = `
-    As an expert resume writer, improve the following ${type} description for a ${user.industry} professional.
-    Make it more impactful, quantifiable, and aligned with industry standards.
-    Current content: "${current}"
-
-    Requirements:
-    1. Use action verbs
-    2. Include metrics and results where possible
-    3. Highlight relevant technical skills
-    4. Keep it concise but detailed
-    5. Focus on achievements over responsibilities
-    6. Use industry-specific keywords
-    
-    Format the response as a single paragraph without any additional text or explanations.
-  `;
-
-    try {
-        const result = await model.generateContent(prompt);
-        const response = result.response;
-        const improvedContent = response.text().trim();
-        return improvedContent;
-    } catch (error) {
-        console.error("Error improving content:", error);
-        throw new Error("Failed to improve content");
-    }
+    return object;
+  });
 }

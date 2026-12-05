@@ -6,17 +6,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/src/components/ui/card";
-import { Button } from "@/src/components/ui/button";
-import { Label } from "@/src/components/ui/label";
-import { Input } from "@/src/components/ui/input";
-import { Textarea } from "@/src/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -25,10 +19,10 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@/src/components/ui/select";
-import useFetch from "@/src/hooks/use-fetch";
-import { onboardingSchema } from "@/src/lib/schema";
-import { updateUser } from "@/src/actions/user";
+} from "@/components/ui/select";
+import useFetch from "@/hooks/use-fetch";
+import { onboardingSchema } from "@/lib/schema";
+import { updateProfile } from "@/actions/user";
 import { z } from "zod";
 
 type IndustryProps = {
@@ -37,7 +31,12 @@ type IndustryProps = {
   subIndustries: string[];
 };
 
-type OnboardingFormData = z.infer<typeof onboardingSchema>;
+// The schema transforms `experience` (string -> number) and `skills`
+// (string -> string[]), so the values the inputs hold are NOT the values the
+// submit handler receives. react-hook-form models this with its third
+// generic: useForm<Input, Context, Output>.
+type OnboardingFormData = z.input<typeof onboardingSchema>;
+type OnboardingSubmitData = z.output<typeof onboardingSchema>;
 
 const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
   const router = useRouter();
@@ -45,9 +44,9 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
 
   const {
     loading: updateLoading,
-    fn: updateUserFn,
+    fn: updateProfileFn,
     data: updateResult,
-  } = useFetch(updateUser);
+  } = useFetch(updateProfile);
 
   const {
     register,
@@ -55,18 +54,17 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
     formState: { errors },
     setValue,
     watch,
-  } = useForm<OnboardingFormData>({
+  } = useForm<OnboardingFormData, unknown, OnboardingSubmitData>({
     resolver: zodResolver(onboardingSchema),
   });
 
-  const onSubmit = async (values: OnboardingFormData) => {
+  const onSubmit = async (values: OnboardingSubmitData) => {
     try {
-      const formattedIndustry = `${values.industry}-${values.subIndustry
-        .toLowerCase()
-        .replace(/ /g, "-")}`;
-
-      await updateUserFn({
-        industry: formattedIndustry || null,
+      // industry and subIndustry are stored separately now; the composite
+      // slug used as the IndustryInsight key is derived server-side.
+      await updateProfileFn({
+        industry: values.industry,
+        subIndustry: values.subIndustry,
         experience: values.experience,
         bio: values.bio || null,
         skills: values.skills || [],
@@ -88,14 +86,11 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
 
   return (
     <div className="flex items-center justify-center bg-background">
-      <Card className="w-full max-w-lg mt-10 mx-2">
+      <Card className="mx-2 mt-10 w-full max-w-lg">
         <CardHeader>
-          <CardTitle className="gradient-title text-4xl">
-            Complete Your Profile
-          </CardTitle>
+          <CardTitle className="gradient-title text-4xl">Complete Your Profile</CardTitle>
           <CardDescription>
-            Select your industry to get personalized career insights and
-            recommendations.
+            Select your industry to get personalized career insights and recommendations.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -105,9 +100,7 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
               <Select
                 onValueChange={(value) => {
                   setValue("industry", value);
-                  setSelectedIndustry(
-                    (industries.find((ind) => ind.id === value)! || null)
-                  );
+                  setSelectedIndustry(industries.find((ind) => ind.id === value)! || null);
                   setValue("subIndustry", "");
                 }}
               >
@@ -125,19 +118,13 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              {errors.industry && (
-                <p className="text-sm text-red-500">
-                  {errors.industry.message}
-                </p>
-              )}
+              {errors.industry && <p className="text-sm text-red-500">{errors.industry.message}</p>}
             </div>
 
             {watchIndustry && (
               <div className="space-y-2">
                 <Label htmlFor="subIndustry">Specialization</Label>
-                <Select
-                  onValueChange={(value) => setValue("subIndustry", value)}
-                >
+                <Select onValueChange={(value) => setValue("subIndustry", value)}>
                   <SelectTrigger id="subIndustry">
                     <SelectValue placeholder="Select your specialization" />
                   </SelectTrigger>
@@ -153,9 +140,7 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
                   </SelectContent>
                 </Select>
                 {errors.subIndustry && (
-                  <p className="text-sm text-red-500">
-                    {errors.subIndustry.message}
-                  </p>
+                  <p className="text-sm text-red-500">{errors.subIndustry.message}</p>
                 )}
               </div>
             )}
@@ -171,9 +156,7 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
                 {...register("experience")}
               />
               {errors.experience && (
-                <p className="text-sm text-red-500">
-                  {errors.experience.message}
-                </p>
+                <p className="text-sm text-red-500">{errors.experience.message}</p>
               )}
             </div>
 
@@ -184,12 +167,8 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
                 placeholder="e.g., Python, JavaScript, Project Management"
                 {...register("skills")}
               />
-              <p className="text-sm text-muted-foreground">
-                Separate multiple skills with commas
-              </p>
-              {errors.skills && (
-                <p className="text-sm text-red-500">{errors.skills.message}</p>
-              )}
+              <p className="text-sm text-muted-foreground">Separate multiple skills with commas</p>
+              {errors.skills && <p className="text-sm text-red-500">{errors.skills.message}</p>}
             </div>
 
             <div className="space-y-2">
@@ -200,9 +179,7 @@ const OnboardingForm = ({ industries }: { industries: IndustryProps[] }) => {
                 className="h-32"
                 {...register("bio")}
               />
-              {errors.bio && (
-                <p className="text-sm text-red-500">{errors.bio.message}</p>
-              )}
+              {errors.bio && <p className="text-sm text-red-500">{errors.bio.message}</p>}
             </div>
 
             <Button type="submit" className="w-full" disabled={updateLoading}>

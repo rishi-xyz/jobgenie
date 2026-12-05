@@ -1,128 +1,119 @@
 "use server";
 
-import { client } from "@/src/lib/prisma";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { onAuthenticatedUser } from "./auth";
+import { revalidatePath } from "next/cache";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+import { client } from "@/lib/prisma";
+import { requireUserForAction } from "@/server/auth/require-user";
+import {
+  buildCoverLetterPrompt,
+  coverLetterSchema,
+  type CoverLetterPromptInput,
+} from "@/server/ai/prompts/cover-letter";
+import { aiResult, type AiActionResult } from "@/server/ai/result";
+import { runStructured } from "@/server/ai/run";
+import type { CoverLetter } from "@/generated/prisma/client";
 
-interface CoverLetterData {
+type CoverLetterData = {
   jobTitle: string;
   companyName: string;
   jobDescription: string;
-}
+  tone?: CoverLetterPromptInput["tone"];
+};
 
-export async function generateCoverLetter(data: CoverLetterData) {
-  const auth = await onAuthenticatedUser();
-  if (!auth.user) throw new Error("Unauthorized");
+/**
+ * Generates and stores a cover letter.
+ *
+ * Now goes through the gateway, which means: the job description is capped and
+ * wrapped in an `<untrusted_data>` block instead of being interpolated raw
+ * into the prompt (it is the most attacker-controlled field in the product),
+ * the output is Zod-validated, the call is quota'd and logged, and a user's
+ * own API key is used when they have one.
+ *
+ * The model now returns a subject line, the skills it leaned on and the gaps
+ * it could not evidence, rather than one opaque markdown blob.
+ */
+export type GeneratedCoverLetter = CoverLetter & {
+  subject: string;
+  highlightedSkills: string[];
+  gaps: string[];
+};
 
-  const user = await client.user.findUnique({
-    where: { authUserId: auth.user.email },
+export async function generateCoverLetter(
+  data: CoverLetterData,
+): Promise<AiActionResult<GeneratedCoverLetter>> {
+  const user = await requireUserForAction();
+  const profile = user.profile;
+
+  const { system, prompt, schemaName, schemaDescription } = buildCoverLetterPrompt({
+    jobTitle: data.jobTitle,
+    companyName: data.companyName,
+    jobDescription: data.jobDescription,
+    tone: data.tone,
+    profile: {
+      industry: profile?.industry ?? null,
+      yearsExperience: profile?.yearsExperience ?? null,
+      skills: profile?.skills ?? [],
+      bio: profile?.bio ?? null,
+      headline: profile?.headline ?? null,
+    },
   });
 
-  if (!user) throw new Error("User not found");
-
-  const prompt = `
-    Write a professional cover letter for a ${data.jobTitle} position at ${
-    data.companyName
-  }.
-    
-    About the candidate:
-    - Industry: ${user.industry}
-    - Years of Experience: ${user.experience}
-    - Skills: ${user.skills?.join(", ")}
-    - Professional Background: ${user.bio}
-    
-    Job Description:
-    ${data.jobDescription}
-    
-    Requirements:
-    1. Use a professional, enthusiastic tone
-    2. Highlight relevant skills and experience
-    3. Show understanding of the company's needs
-    4. Keep it concise (max 400 words)
-    5. Use proper business letter formatting in markdown
-    6. Include specific examples of achievements
-    7. Relate candidate's background to job requirements
-    
-    Format the letter in markdown.
-  `;
-
-  try {
-    const result = await model.generateContent(prompt);
-    const content = result.response.text().trim();
+  return aiResult(async () => {
+    const { object } = await runStructured({
+      userId: user.id,
+      feature: "COVER_LETTER",
+      schema: coverLetterSchema,
+      system,
+      prompt,
+      schemaName,
+      schemaDescription,
+      // A job description is third-party text, so this is the one feature
+      // where moderating the input is worth the extra call when enabled.
+      moderate: true,
+    });
 
     const coverLetter = await client.coverLetter.create({
       data: {
-        content,
+        userId: user.id,
+        content: object.content,
         jobDescription: data.jobDescription,
         companyName: data.companyName,
         jobTitle: data.jobTitle,
-        status: "completed",
-        userId: user.id,
+        status: "COMPLETED",
       },
     });
 
-    return coverLetter;
-  } catch (error: unknown) {
-    console.error("Error generating cover letter:", error instanceof Error ? error.message : String(error));
-    throw new Error("Failed to generate cover letter");
-  }
+    revalidatePath("/ai-cover-letter");
+
+    // The structured extras are returned but not persisted: CoverLetter has
+    // no column for them yet. Task 5.x adds those.
+    return {
+      ...coverLetter,
+      subject: object.subject,
+      highlightedSkills: object.highlightedSkills,
+      gaps: object.gaps,
+    };
+  });
 }
 
 export async function getCoverLetters() {
-  const auth = await onAuthenticatedUser();
-  if (!auth.user) throw new Error("Unauthorized");
-
-  const user = await client.user.findUnique({
-    where: { authUserId: auth.user.email },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await client.coverLetter.findMany({
-    where: {
-      userId: user.id,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
+  const user = await requireUserForAction();
+  return client.coverLetter.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
   });
 }
 
 export async function getCoverLetter(id: string) {
-  const auth = await onAuthenticatedUser();
-  if (!auth.user) throw new Error("Unauthorized");
-
-  const user = await client.user.findUnique({
-    where: { authUserId: auth.user.email },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await client.coverLetter.findUnique({
-    where: {
-      id,
-      userId: user.id,
-    },
-  });
+  const user = await requireUserForAction();
+  return client.coverLetter.findFirst({ where: { id, userId: user.id } });
 }
 
 export async function deleteCoverLetter(id: string) {
-  const auth = await onAuthenticatedUser();
-  if (!auth.user) throw new Error("Unauthorized");
-
-  const user = await client.user.findUnique({
-    where: { authUserId: auth.user.email },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await client.coverLetter.delete({
-    where: {
-      id,
-      userId: user.id,
-    },
-  });
+  const user = await requireUserForAction();
+  // deleteMany scoped by userId: a delete keyed on id alone would let one user
+  // delete another's letter if the id ever leaked.
+  const { count } = await client.coverLetter.deleteMany({ where: { id, userId: user.id } });
+  revalidatePath("/ai-cover-letter");
+  return { deleted: count };
 }
