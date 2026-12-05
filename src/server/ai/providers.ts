@@ -2,7 +2,7 @@ import "server-only";
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import type { EmbeddingModel, LanguageModel } from "ai";
+import type { EmbeddingModel, LanguageModel, RerankingModel } from "ai";
 import { createWorkersAI } from "workers-ai-provider";
 
 import { env } from "@/env";
@@ -15,6 +15,7 @@ import {
   OPENROUTER_FREE_MODELS,
   WORKERS_AI_EMBEDDING_MODEL,
   WORKERS_AI_MODELS,
+  WORKERS_AI_RERANK_MODEL,
   type ModelSpec,
 } from "@/server/ai/models";
 
@@ -244,4 +245,18 @@ export function resolveEmbeddingModel(): EmbeddingModel | null {
   return workersAi.textEmbeddingModel(WORKERS_AI_EMBEDDING_MODEL, {
     maxEmbeddingsPerCall: EMBEDDING_BATCH_SIZE,
   });
+}
+
+/**
+ * The reranker (task 4.2), a cross-encoder that scores query and passage
+ * together rather than comparing two independent vectors.
+ *
+ * Optional by design: it is a second model call on the same account-wide
+ * neuron budget as the generation the retrieval feeds, so retrieval works
+ * without it and callers opt in per query.
+ */
+export function resolveRerankModel(): RerankingModel | null {
+  const workersAi = workersAiProvider();
+  if (!workersAi) return null;
+  return workersAi.rerankingModel(WORKERS_AI_RERANK_MODEL);
 }

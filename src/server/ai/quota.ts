@@ -239,6 +239,43 @@ export async function refund(userId: string, amount: number): Promise<void> {
   logger.debug({ userId, amount }, "quota refunded");
 }
 
+/**
+ * Records usage that was never reserved.
+ *
+ * The indexer (task 4.2) embeds on write — saving a resume, ingesting a job —
+ * and must not fail because a cover letter spent the day's allowance. The
+ * honest handling is to meter it without a pre-flight reservation: the tokens
+ * land on the counter and the ledger, so the usage is visible and billed
+ * against the day, but an embedding is never the call that gets refused.
+ * Corpus-wide indexing has no user to meter at all and passes no userId.
+ */
+export async function meterUsage(input: {
+  userId: string;
+  feature: AiFeature;
+  provider: AiProvider;
+  model: string;
+  tokens: number;
+  byok?: boolean;
+}): Promise<void> {
+  if (input.tokens <= 0) return;
+  const day = utcDay();
+
+  await bumpUsage(input.userId, day, input.tokens);
+  await client.usageLedger.create({
+    data: {
+      userId: input.userId,
+      day,
+      provider: input.provider,
+      model: input.model,
+      feature: input.feature,
+      promptTokens: input.tokens,
+      completionTokens: 0,
+      totalTokens: input.tokens,
+      byok: input.byok ?? false,
+    },
+  });
+}
+
 /** Metering-only increment, used for BYOK. */
 async function bumpUsage(userId: string, day: Date, tokens: number): Promise<void> {
   await client.dailyUsage.upsert({
