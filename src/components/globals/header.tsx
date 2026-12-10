@@ -13,7 +13,9 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { QuotaPill, QuotaPillSkeleton } from "@/components/globals/quota-pill";
 import { SignOutMenuItem } from "@/components/globals/sign-out-menu-item";
 import { ThemeSwitcher } from "@/components/globals/themeSwitcher";
 import { Button } from "@/components/ui/button";
@@ -108,6 +110,14 @@ export default async function Header() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Suspense so the shell does not wait on the quota query: the rest
+              of the header has everything it needs from the cached session. */}
+          {user ? (
+            <Suspense fallback={<QuotaPillSkeleton />}>
+              <QuotaPill userId={user.id} />
+            </Suspense>
+          ) : null}
 
           {/* The theme switcher existed only on the marketing page, so the app
               itself was stuck on whatever the default was. */}

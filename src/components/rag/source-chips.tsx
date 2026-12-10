@@ -2,6 +2,7 @@ import { Briefcase, BookOpen, FileText, Newspaper, TrendingUp } from "lucide-rea
 
 import type { Citation } from "@/server/rag/ground";
 import type { DocumentKind } from "@/generated/prisma/enums";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,9 +13,9 @@ import { cn } from "@/lib/utils";
  * tell "this came from my resume" from "the model made this up", and it is
  * also how they notice that the resume it used is three versions old.
  *
- * Each chip links to its source. `title` carries the snippet, so hovering
- * shows the passage itself without a tooltip primitive — those arrive with the
- * component layer in task 6.2.
+ * Each chip links to its source and reveals its passage on hover or focus.
+ * That passage used to live in a `title` attribute, which no touch user and no
+ * keyboard user ever saw; it is now the tooltip primitive from task 6.2.
  */
 
 const ICONS: Record<DocumentKind, typeof FileText> = {
@@ -24,6 +25,8 @@ const ICONS: Record<DocumentKind, typeof FileText> = {
   INDUSTRY_UPDATE: Newspaper,
   LEARNING_ITEM: BookOpen,
 };
+
+const CHIP = "flex items-center gap-1.5 rounded-full border bg-muted/60 px-2.5 py-1 text-xs";
 
 export default function SourceChips({
   citations,
@@ -42,6 +45,7 @@ export default function SourceChips({
       <ul className="flex flex-wrap gap-2">
         {citations.map((citation) => {
           const Icon = ICONS[citation.kind];
+          const external = citation.href ? !citation.href.startsWith("/") : false;
           const label = (
             <>
               <Icon className="size-3.5 shrink-0" aria-hidden />
@@ -52,34 +56,45 @@ export default function SourceChips({
             </>
           );
 
+          const chip = citation.href ? (
+            /**
+             * A plain anchor rather than `next/link`: a citation's href is
+             * computed at runtime and is usually a third-party URL, which
+             * `typedRoutes` cannot check. Losing client-side navigation on
+             * a source chip costs nothing.
+             */
+            <a
+              href={citation.href}
+              // An external source (a posting, an article) opens in a new
+              // tab; an internal one navigates in place.
+              target={external ? "_blank" : undefined}
+              rel={external ? "noreferrer" : undefined}
+              className={cn(CHIP, "transition-colors hover:bg-muted")}
+            >
+              {label}
+            </a>
+          ) : (
+            /**
+             * Focusable even without an href: the snippet is the point of the
+             * chip, and a tooltip a keyboard user cannot reach is decoration.
+             */
+            <span tabIndex={0} className={cn(CHIP, "focus-visible:ring-2 focus-visible:ring-ring")}>
+              {label}
+            </span>
+          );
+
+          if (!citation.snippet) return <li key={citation.chunkId}>{chip}</li>;
+
           return (
             <li key={citation.chunkId}>
-              {citation.href ? (
-                /**
-                 * A plain anchor rather than `next/link`: a citation's href is
-                 * computed at runtime and is usually a third-party URL, which
-                 * `typedRoutes` cannot check. Losing client-side navigation on
-                 * a source chip costs nothing.
-                 */
-                <a
-                  href={citation.href}
-                  title={citation.snippet}
-                  // An external source (a posting, an article) opens in a new
-                  // tab; an internal one navigates in place.
-                  target={citation.href.startsWith("/") ? undefined : "_blank"}
-                  rel={citation.href.startsWith("/") ? undefined : "noreferrer"}
-                  className="flex items-center gap-1.5 rounded-full border bg-muted/60 px-2.5 py-1 text-xs transition-colors hover:bg-muted"
-                >
-                  {label}
-                </a>
-              ) : (
-                <span
-                  title={citation.snippet}
-                  className="flex items-center gap-1.5 rounded-full border bg-muted/60 px-2.5 py-1 text-xs"
-                >
-                  {label}
-                </span>
-              )}
+              <Tooltip>
+                <TooltipTrigger asChild>{chip}</TooltipTrigger>
+                {/* `collisionPadding` keeps a long passage off the viewport
+                    edge; the chips wrap, so one can sit flush against it. */}
+                <TooltipContent collisionPadding={8} className="max-w-sm leading-relaxed">
+                  {citation.snippet}
+                </TooltipContent>
+              </Tooltip>
             </li>
           );
         })}
