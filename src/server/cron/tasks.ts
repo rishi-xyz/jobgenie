@@ -6,6 +6,7 @@ import { ingestJobs, pruneStaleJobs } from "@/server/jobs/ingest";
 import { backfill, repairMissingEmbeddings } from "@/server/rag/indexer";
 import { refreshStaleInsights } from "@/server/insights/refresh";
 import { buildDigestsForActiveIndustries } from "@/server/learning/digest";
+import { sweepStaleSessions } from "@/server/interview/session";
 
 /**
  * The scheduled work, as a registry.
@@ -37,7 +38,8 @@ export type CronTaskName =
   | "embeddings:repair"
   | "matches:compute"
   | "insights:refresh"
-  | "digest:build";
+  | "digest:build"
+  | "interviews:sweep";
 
 export type CronTask = {
   name: CronTaskName;
@@ -156,6 +158,24 @@ export const CRON_TASKS: Record<CronTaskName, CronTask> = {
           ...(result.errors.length ? { errors: result.errors } : {}),
         })),
       };
+    },
+  },
+
+  "interviews:sweep": {
+    name: "interviews:sweep",
+    description: "Abandon spoken interview sessions left open with no answer for an hour.",
+    /**
+     * One UPDATE. The task exists because a session's only end condition is a
+     * user pressing "finish", and tabs get closed: without the sweep, the
+     * interview page would keep offering a conversation from last week as
+     * "resume where you left off", and the session list would fill with
+     * sessions that never ended.
+     *
+     * It costs no model calls. An abandoned session is never reported on.
+     */
+    maxDurationMs: 30_000,
+    async run() {
+      return { ...(await sweepStaleSessions()) };
     },
   },
 };

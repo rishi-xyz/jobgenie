@@ -91,10 +91,22 @@ describe("per-feature daily shares", () => {
   it("bounds every feature's output tokens", async () => {
     const { FEATURE_CONFIG } = await import("@/server/ai/models");
 
-    // The old code set no output limit at all, so a runaway generation was
-    // bounded only by the provider's default.
+    /**
+     * The old code set no output limit at all, so a runaway generation was
+     * bounded only by the provider's default.
+     *
+     * Three features are exempt because they never generate text: embedding
+     * returns a vector, transcription returns the words that were already
+     * spoken, and synthesis returns audio. They appear in FEATURE_CONFIG for
+     * their `dailyShare` alone.
+     */
+    const nonGenerating = new Set(["EMBEDDING", "TRANSCRIBE", "SPEAK"]);
+
     for (const [feature, config] of Object.entries(FEATURE_CONFIG)) {
-      if (feature === "EMBEDDING") continue;
+      if (nonGenerating.has(feature)) {
+        expect(config.maxOutputTokens, feature).toBe(0);
+        continue;
+      }
       expect(config.maxOutputTokens, feature).toBeGreaterThan(0);
       expect(config.maxOutputTokens, feature).toBeLessThanOrEqual(4_000);
     }

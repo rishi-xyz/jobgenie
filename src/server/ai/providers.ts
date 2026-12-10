@@ -2,7 +2,13 @@ import "server-only";
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import type { EmbeddingModel, LanguageModel, RerankingModel } from "ai";
+import type {
+  EmbeddingModel,
+  LanguageModel,
+  RerankingModel,
+  SpeechModel,
+  TranscriptionModel,
+} from "ai";
 import { createWorkersAI } from "workers-ai-provider";
 
 import { env } from "@/env";
@@ -16,6 +22,8 @@ import {
   WORKERS_AI_EMBEDDING_MODEL,
   WORKERS_AI_MODELS,
   WORKERS_AI_RERANK_MODEL,
+  WORKERS_AI_SPEECH_MODEL,
+  WORKERS_AI_TRANSCRIBE_MODELS,
   type ModelSpec,
 } from "@/server/ai/models";
 
@@ -259,4 +267,40 @@ export function resolveRerankModel(): RerankingModel | null {
   const workersAi = workersAiProvider();
   if (!workersAi) return null;
   return workersAi.rerankingModel(WORKERS_AI_RERANK_MODEL);
+}
+
+/**
+ * Speech-to-text, as an ordered chain (task: spoken interviews).
+ *
+ * Workers AI only. There is no BYOK leg and no OpenRouter leg because neither
+ * route offers transcription: OpenRouter is text-only, and a user's OpenAI key
+ * would reach Whisper but a user's OpenRouter or Google key would not, so
+ * "BYOK removes the cap" could not be honoured consistently for audio. Audio
+ * is therefore always metered against the shared allowance, which the UI says
+ * out loud.
+ */
+export type ResolvedTranscriptionModel = {
+  model: TranscriptionModel;
+  /**
+   * Carried alongside the model because `TranscriptionModel` is a union with
+   * `string` and so has no `modelId` to read back, and the audit trail and the
+   * usage ledger both need to record which model actually answered.
+   */
+  modelId: string;
+};
+
+export function resolveTranscriptionModels(): ResolvedTranscriptionModel[] {
+  const workersAi = workersAiProvider();
+  if (!workersAi) return [];
+  return WORKERS_AI_TRANSCRIBE_MODELS.map((modelId) => ({
+    model: workersAi.transcriptionModel(modelId),
+    modelId,
+  }));
+}
+
+/** Text-to-speech for the interviewer's questions. Workers AI only. */
+export function resolveSpeechModel(): SpeechModel | null {
+  const workersAi = workersAiProvider();
+  if (!workersAi) return null;
+  return workersAi.speechModel(WORKERS_AI_SPEECH_MODEL);
 }

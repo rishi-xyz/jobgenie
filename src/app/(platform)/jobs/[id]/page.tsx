@@ -209,6 +209,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               <Link href={`/ai-cover-letter/new?jobId=${job.id}`}>Write a cover letter</Link>
             </Button>
 
+            <Button asChild variant="outline" className="w-full">
+              {/* Same reason as the cover letter: the session is grounded in
+                  this posting, so the interviewer asks about the work the
+                  posting actually describes. */}
+              <Link href={`/interview/live?jobId=${job.id}`}>Practise an interview</Link>
+            </Button>
+
             <SaveJobButton
               jobId={job.id}
               saved={job.applicationId !== null}

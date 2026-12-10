@@ -20,7 +20,8 @@ export type AiErrorCode =
   | "PROVIDER_ERROR"
   | "TIMEOUT"
   | "INVALID_KEY"
-  | "EMBEDDING_FAILED";
+  | "EMBEDDING_FAILED"
+  | "SPEECH_FAILED";
 
 export abstract class AiError extends Error {
   abstract readonly code: AiErrorCode;
@@ -173,6 +174,33 @@ export class EmbeddingFailedError extends AiError {
     options?: { cause?: unknown },
   ) {
     super(`Embedding failed: ${reason}`, options);
+  }
+}
+
+/**
+ * Speech-to-text or text-to-speech failed.
+ *
+ * Separate from ProviderError because the user's recourse is different and
+ * specific: a spoken interview can continue by typing, and saying so is more
+ * useful than "the provider is down". Workers AI is the only provider here —
+ * there is no BYOK leg for audio — so an outage is total rather than a
+ * fallback away.
+ */
+export class SpeechFailedError extends AiError {
+  readonly code = "SPEECH_FAILED" as const;
+
+  constructor(
+    readonly direction: "transcribe" | "speak",
+    readonly reason: string,
+    options?: { cause?: unknown },
+  ) {
+    super(`Speech ${direction} failed: ${reason}`, options);
+  }
+
+  get userMessage(): string {
+    return this.direction === "transcribe"
+      ? "Your answer could not be transcribed. You can type it instead, or try recording again."
+      : "The interviewer's voice is unavailable right now. The questions are still shown as text.";
   }
 }
 

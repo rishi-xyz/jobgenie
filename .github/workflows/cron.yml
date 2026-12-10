@@ -1,7 +1,7 @@
 # The scheduler, for a deployment that has no platform cron.
 #
 # Vercel's Hobby plan allows two cron jobs, evaluated once a day. This project
-# has five tasks and wants jobs:ingest every few hours, so vercel.json alone is
+# has eight tasks and wants jobs:ingest every few hours, so vercel.json alone is
 # not enough on the free tier — these schedules are the ones that actually run,
 # and Vercel's are the fallback for a Pro deployment.
 #
@@ -39,6 +39,7 @@ on:
           - matches:compute
           - insights:refresh
           - digest:build
+          - interviews:sweep
 
 concurrency:
   # A long backfill must not be started again on top of itself.
@@ -57,7 +58,10 @@ jobs:
           DISPATCHED: ${{ inputs.task }}
         run: |
           case "${DISPATCHED:-$CRON}" in
-            "0 */3 * * *")  tasks="jobs:ingest" ;;
+            # interviews:sweep rides along with ingestion rather than taking a
+            # schedule of its own: it is one UPDATE, and a session lingering a
+            # few hours past its hour costs nothing but a stale "resume" offer.
+            "0 */3 * * *")  tasks="jobs:ingest interviews:sweep" ;;
             "30 */4 * * *") tasks="embeddings:backfill matches:compute" ;;
             "15 3 * * *")   tasks="embeddings:repair insights:refresh jobs:prune digest:build" ;;
             *)              tasks="${DISPATCHED}" ;;

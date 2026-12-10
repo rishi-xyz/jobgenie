@@ -69,6 +69,81 @@ export const EMBEDDING_TIMEOUT_MS = 30_000;
 /** Reranker for hybrid retrieval (task 4.2). */
 export const WORKERS_AI_RERANK_MODEL = "@cf/baai/bge-reranker-base";
 
+/**
+ * Speech-to-text for a spoken interview.
+ *
+ * A chain, for the same reason the text models have one: the 2026-07-28
+ * changelog restricted the heavier models on the free Workers plan, which
+ * surfaces as a 403 with code 5035. Turbo is worth trying first — it is
+ * markedly better on accented speech and on technical vocabulary, which is
+ * most of what gets said in a software interview — and plain `whisper` is the
+ * one that has never been gated.
+ *
+ * Deepgram's `@cf/deepgram/nova-3` is better again and is deliberately absent:
+ * it is a paid partner model, so it would bill an account that this app
+ * assumes is on the free allowance.
+ */
+export const WORKERS_AI_TRANSCRIBE_MODELS = [
+  "@cf/openai/whisper-large-v3-turbo",
+  "@cf/openai/whisper",
+] as const;
+
+/**
+ * Text-to-speech for the interviewer's questions.
+ *
+ * MeloTTS is the free-tier option; it returns MP3 and takes a language code.
+ * The voice is not configurable per user — Workers AI exposes one speaker per
+ * language here — so `InterviewSession.voice` records the model that spoke,
+ * which is what a resumed session needs in order to stay consistent.
+ */
+export const WORKERS_AI_SPEECH_MODEL = "@cf/myshell-ai/melotts";
+
+/**
+ * Hard limits on audio, enforced server-side.
+ *
+ * `maxAnswerBytes` is the one that matters: it is checked against the actual
+ * uploaded length before anything is sent to a provider, so a 200 MB file
+ * cannot be turned into a 200 MB transcription bill. Two minutes of mono Opus
+ * at the bitrate MediaRecorder produces is comfortably under 1 MB, so the cap
+ * is generous for any honest answer and still bounds the damage.
+ */
+export const AUDIO_LIMITS = {
+  maxAnswerBytes: 4 * 1024 * 1024,
+  maxAnswerSeconds: 180,
+  /** One question, spoken. Longer than this is a monologue, not a question. */
+  maxSpeechChars: 700,
+} as const;
+
+/**
+ * Audio metered in tokens.
+ *
+ * Workers AI bills neurons, not tokens, and the two are not convertible by any
+ * published formula — but this app's whole quota system is denominated in
+ * tokens, and audio that cost nothing would be a hole in it: transcription is
+ * the single most expensive thing a user can trigger here in a loop.
+ *
+ * So these are explicit, documented proxies rather than measurements:
+ *
+ *  - Speech runs about 150 words a minute, and a word is about 1.3 tokens, so
+ *    a second of audio is charged as 4 tokens — a little above the true rate, on
+ *    purpose, since over-charging is the safe direction.
+ *  - Synthesis is charged at the usual 4 characters per token of its input.
+ *
+ * Both appear in the usage ledger under their own AiFeature, so the real cost
+ * of a spoken interview is visible even though the unit is borrowed.
+ */
+export const AUDIO_TOKEN_COST = {
+  perTranscribedSecond: 4,
+  perSpokenChar: 0.25,
+  /**
+   * Bytes per second of recorded audio, used to derive a chargeable duration
+   * from the upload itself rather than from a number the client sends. A
+   * client that under-reports its duration would otherwise transcribe three
+   * minutes for the price of ten seconds. ~24 kbit/s mono Opus.
+   */
+  bytesPerSecond: 3_000,
+} as const;
+
 /** OpenRouter free-tier models, used as the second leg of the shared chain. */
 export const OPENROUTER_FREE_MODELS = {
   balanced: "meta-llama/llama-3.3-70b-instruct:free",
@@ -118,6 +193,26 @@ export const FEATURE_CONFIG: Record<AiFeature, FeatureConfig> = {
   LEARNING_PLAN: { tier: "balanced", maxOutputTokens: 1_500, temperature: 0.4, dailyShare: 0.25 },
   CHAT: { tier: "large", maxOutputTokens: 1_500, temperature: 0.6, dailyShare: 0.4 },
   EMBEDDING: { tier: "fast", maxOutputTokens: 0, temperature: 0, dailyShare: 0.3 },
+  /**
+   * One interview turn: grade the answer just given, then ask the next
+   * question. `large` because a follow-up that ignores what the candidate
+   * actually said is the whole failure mode of a mock interview, and the 8B
+   * models do exactly that. Output is small — a question and a short note.
+   */
+  INTERVIEW_TURN: { tier: "large", maxOutputTokens: 700, temperature: 0.6, dailyShare: 0.35 },
+  /** The end-of-session write-up: one call, over the whole transcript. */
+  INTERVIEW_REPORT: { tier: "large", maxOutputTokens: 1_200, temperature: 0.3, dailyShare: 0.2 },
+  /**
+   * Audio features. `tier` and `temperature` are meaningless for these — they
+   * never resolve a language model — but FEATURE_CONFIG is the one place the
+   * per-feature daily share lives, and that is what they are here for.
+   *
+   * Transcription gets the larger share of the two: every answer needs one,
+   * and a session cannot continue without it, whereas speech is optional and
+   * the UI has a mute button.
+   */
+  TRANSCRIBE: { tier: "fast", maxOutputTokens: 0, temperature: 0, dailyShare: 0.3 },
+  SPEAK: { tier: "fast", maxOutputTokens: 0, temperature: 0, dailyShare: 0.2 },
 };
 
 /** Per-call timeout. Generation is slow; a hung socket should not be. */

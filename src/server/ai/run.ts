@@ -67,7 +67,7 @@ export async function runStructured<S extends z.ZodType>(
 
   const chain = await resolveModel(options.userId, options.feature);
   if (chain.length === 0) {
-    await logRequest({
+    await logAiRequest({
       userId: options.userId,
       feature: options.feature,
       provider: "WORKERS_AI",
@@ -150,7 +150,7 @@ export async function runStructured<S extends z.ZodType>(
 
         if (leg.byok) await touchProviderKey(options.userId, leg.provider);
 
-        await logRequest({
+        await logAiRequest({
           userId: options.userId,
           feature: options.feature,
           provider: leg.provider,
@@ -186,7 +186,7 @@ export async function runStructured<S extends z.ZodType>(
 
     // Every leg failed.
     const lastError = attempts.at(-1)?.error ?? "unknown";
-    await logRequest({
+    await logAiRequest({
       userId: options.userId,
       feature: options.feature,
       provider: primary.provider,
@@ -201,7 +201,7 @@ export async function runStructured<S extends z.ZodType>(
     );
   } catch (error) {
     if (error instanceof AiError && error.code !== "PROVIDER_ERROR") {
-      await logRequest({
+      await logAiRequest({
         userId: options.userId,
         feature: options.feature,
         provider: primary.provider,
@@ -290,8 +290,12 @@ async function callProvider<S extends z.ZodType>(
 /**
  * Appends to AiRequestLog. Deliberately swallows its own errors: losing an
  * audit row must never fail the user's request.
+ *
+ * Exported because the audio gateway in ./speech.ts writes to the same audit
+ * trail. A second implementation there would be a second place for the columns
+ * to drift from the ones a transcription actually fills in.
  */
-async function logRequest(entry: {
+export async function logAiRequest(entry: {
   userId: string;
   feature: AiFeature;
   provider: ResolvedModel["provider"];

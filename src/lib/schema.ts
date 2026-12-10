@@ -203,6 +203,38 @@ export const coverLetterSchema = z.object({
   jobId: z.string().optional(),
 });
 
+/**
+ * Setting up a spoken interview.
+ *
+ * `role` is the one field here that reaches a prompt, so it is bounded on both
+ * ends: long enough for "Senior Platform Engineer, payments", short enough
+ * that it cannot be used to smuggle a paragraph of instructions into the
+ * interviewer's persona. The guardrail wraps untrusted text as data, but a
+ * field that is only ever a job title has no business being 4,000 characters
+ * either way.
+ */
+export const interviewSetupSchema = z.object({
+  role: z
+    .string({ error: "What role are you interviewing for?" })
+    .trim()
+    .min(2, "What role are you interviewing for?")
+    .max(120, "Keep the role under 120 characters"),
+  category: z.enum(["TECHNICAL", "BEHAVIOURAL", "SYSTEM_DESIGN", "ROLE_SPECIFIC"]),
+  difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
+  /** A posting from the board, which is what grounds the questions. */
+  jobId: z.string().nullish(),
+  /**
+   * Bounded at 8 because every question is a model call on an allowance
+   * counted in thousands of tokens a day, and at 2 because one question is
+   * not an interview.
+   *
+   * Deliberately not `z.coerce.number()`: coercion gives the field an input
+   * type of `unknown`, which splits the form's input and output types for a
+   * value whose only source is a select that already hands over a number.
+   */
+  plannedTurns: z.number().int().min(2).max(8).optional(),
+});
+
 export type OnboardingInput = z.input<typeof onboardingSchema>;
 export type OnboardingOutput = z.output<typeof onboardingSchema>;
 export type EntryInput = z.input<typeof entrySchema>;
@@ -210,3 +242,5 @@ export type EntryOutput = z.output<typeof entrySchema>;
 export type ResumeInput = z.input<typeof resumeSchema>;
 export type ResumeOutput = z.output<typeof resumeSchema>;
 export type CoverLetterInput = z.input<typeof coverLetterSchema>;
+export type InterviewSetupInput = z.input<typeof interviewSetupSchema>;
+export type InterviewSetupOutput = z.output<typeof interviewSetupSchema>;

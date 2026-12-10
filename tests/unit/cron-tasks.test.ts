@@ -16,11 +16,13 @@ const backfill = vi.fn();
 const repairMissingEmbeddings = vi.fn();
 const refreshStaleInsights = vi.fn();
 const computeAllMatches = vi.fn();
+const sweepStaleSessions = vi.fn();
 
 vi.mock("@/server/jobs/ingest", () => ({ ingestJobs, pruneStaleJobs }));
 vi.mock("@/server/rag/indexer", () => ({ backfill, repairMissingEmbeddings }));
 vi.mock("@/server/insights/refresh", () => ({ refreshStaleInsights }));
 vi.mock("@/server/jobs/compute", () => ({ computeAllMatches }));
+vi.mock("@/server/interview/session", () => ({ sweepStaleSessions }));
 
 const { CRON_TASKS, CRON_TASK_NAMES, isCronTaskName, runCronTask } =
   await import("@/server/cron/tasks");
@@ -39,6 +41,7 @@ beforeEach(() => {
   repairMissingEmbeddings.mockResolvedValue({ repaired: 4, tokensUsed: 40 });
   refreshStaleInsights.mockResolvedValue({ refreshed: 1, skipped: 0, failed: 0, slugs: [] });
   computeAllMatches.mockResolvedValue({ users: 2, scored: 800, written: 800, failed: 0 });
+  sweepStaleSessions.mockResolvedValue({ abandoned: 0 });
 });
 
 afterEach(() => {
@@ -58,6 +61,7 @@ describe("the registry", () => {
       "matches:compute",
       "insights:refresh",
       "digest:build",
+      "interviews:sweep",
     ]);
   });
 

@@ -16,10 +16,20 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // No framing: this app has no embeddable surface.
   { key: "X-Frame-Options", value: "DENY" },
-  // Drop browser features the app never uses.
+  /**
+   * Drop browser features the app never uses.
+   *
+   * `microphone=(self)` rather than `microphone=()`: the spoken interview at
+   * /interview/live needs getUserMedia, and a blanket deny here is enforced by
+   * the browser *before* any permission prompt — the call rejects with
+   * NotAllowedError and no prompt is ever shown, which looks exactly like a
+   * user who declined. `(self)` keeps it to this origin, so an embedded
+   * third-party frame still cannot ask. The camera stays denied: this feature
+   * is audio only, and a mock interview is not a reason to hold video.
+   */
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
+    value: "camera=(), microphone=(self), geolocation=(), payment=()",
   },
   // HSTS. Harmless on localhost (browsers ignore it for http://localhost).
   {

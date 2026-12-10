@@ -96,6 +96,20 @@ enum QuizCategory {
   ROLE_SPECIFIC
 }
 
+/// A spoken interview's lifecycle. ABANDONED is set by the sweep for a session
+/// whose tab was closed mid-answer: without it, an unfinished session would
+/// stay ACTIVE forever and be offered as "resume where you left off".
+enum InterviewStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
+
+enum InterviewTurnRole {
+  INTERVIEWER
+  CANDIDATE
+}
+
 enum Difficulty {
   EASY
   MEDIUM
@@ -164,6 +178,14 @@ enum AiFeature {
   LEARNING_PLAN
   CHAT
   EMBEDDING
+  /// One turn of a spoken interview: grade the last answer, ask the next.
+  INTERVIEW_TURN
+  /// The end-of-session write-up.
+  INTERVIEW_REPORT
+  /// Speech to text (the candidate's answer).
+  TRANSCRIBE
+  /// Text to speech (the interviewer's question).
+  SPEAK
 }
 
 enum ProviderKeyStatus {
@@ -205,6 +227,7 @@ model User {
   resumes       Resume[]
   coverLetters  CoverLetter[]
   quizAttempts  QuizAttempt[]
+  interviews    InterviewSession[]
   jobMatches    JobMatch[]
   applications  Application[]
   skillGaps     SkillGap[]
@@ -288,21 +311,21 @@ model Profile {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  headline        String?
-  bio             String?
-  yearsExperience Int?
-  seniority       Seniority?
-  location        String?
-  workMode        WorkMode?
+  headline          String?
+  bio               String?
+  yearsExperience   Int?
+  seniority         Seniority?
+  location          String?
+  workMode          WorkMode?
   /// Annual, in minorUnits of `salaryCurrency`, to avoid float money.
   salaryExpectation Int?
-  salaryCurrency    String? @db.Char(3)
+  salaryCurrency    String?    @db.Char(3)
 
   /// Broad industry, e.g. "tech".
-  industry String?
+  industry        String?
   /// Specialisation, e.g. "software-development". Required alongside industry;
   /// the old schema allowed it to be empty, producing keys like "tech-".
-  subIndustry String?
+  subIndustry     String?
   /// "{industry}-{subIndustry}". The FK into IndustryInsight.
   industrySlug    String?
   industryInsight IndustryInsight? @relation(fields: [industrySlug], references: [slug], onDelete: SetNull)
@@ -327,9 +350,9 @@ model Resume {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  title String @default("My resume")
+  title      String  @default("My resume")
   /// Markdown, as rendered and exported.
-  content String @db.Text
+  content    String  @db.Text
   /// The same resume as structured data, for ATS scoring and tailoring.
   structured Json?
   isPrimary  Boolean @default(false)
@@ -354,7 +377,7 @@ model ResumeVersion {
   resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
 
   version    Int
-  content    String  @db.Text
+  content    String   @db.Text
   structured Json?
   note       String?
   createdAt  DateTime @default(now())
@@ -375,22 +398,22 @@ model ResumeAnalysis {
   jobId String?
   job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
-  overallScore Int
-  atsScore     Int
+  overallScore  Int
+  atsScore      Int
   /// Per-section grades, e.g. { summary: 7, experience: 4 }.
-  sections Json
+  sections      Json
   /// One-paragraph verdict.
-  verdict String @db.Text
+  verdict       String   @db.Text
   /// The blunt version, when the Brutal tone is selected.
-  roast     String?  @db.Text
-  strengths String[]
+  roast         String?  @db.Text
+  strengths     String[]
   /// [{ severity, section, problem, fix, before, after }]
-  issues       Json
-  keywordGaps  String[]
-  model        String
+  issues        Json
+  keywordGaps   String[]
+  model         String
   promptVersion String?
-  tokensUsed   Int      @default(0)
-  createdAt    DateTime @default(now())
+  tokensUsed    Int      @default(0)
+  createdAt     DateTime @default(now())
 
   @@index([resumeId])
   @@index([jobId])
@@ -438,15 +461,15 @@ model QuizAttempt {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  category   QuizCategory @default(TECHNICAL)
-  difficulty Difficulty   @default(MEDIUM)
+  category        QuizCategory @default(TECHNICAL)
+  difficulty      Difficulty   @default(MEDIUM)
   /// Percentage, 0-100.
-  score          Float
+  score           Float
   durationSeconds Int?
-  improvementTip String?      @db.Text
+  improvementTip  String?      @db.Text
   /// Set when the question set was grounded in a specific posting.
-  jobId String?
-  job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  jobId           String?
+  job             Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
   answers   QuizAnswer[]
   createdAt DateTime     @default(now())
@@ -462,14 +485,14 @@ model QuizAnswer {
   attemptId String
   attempt   QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
 
-  position     Int
-  prompt       String   @db.Text
-  options      String[]
-  correctIndex Int
+  position      Int
+  prompt        String   @db.Text
+  options       String[]
+  correctIndex  Int
   /// Null when the question was skipped.
   selectedIndex Int?
   isCorrect     Boolean
-  explanation   String? @db.Text
+  explanation   String?  @db.Text
 
   @@unique([attemptId, position])
   @@index([attemptId])
@@ -477,18 +500,111 @@ model QuizAnswer {
 }
 
 // ===========================================================================
+// Spoken interviews
+//
+// A quiz attempt is a set of answers to questions fixed in advance. A spoken
+// interview cannot be stored that way: each question depends on the answer
+// before it, so the exchange itself is the record. Hence a session with
+// ordered turns rather than a question bank with selections.
+//
+// Audio is deliberately not stored. A recording of someone's voice is the
+// most sensitive thing this app could hold, it is useless once transcribed,
+// and keeping it would turn a 30-minute practice session into a permanent
+// liability. Turns keep the duration — enough to meter the call and to show
+// "you spoke for 40 seconds" — and nothing else.
+// ===========================================================================
+
+model InterviewSession {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Set when preparing for one specific posting, which is what grounds the
+  /// questions in something other than the model's idea of the role.
+  jobId String?
+  job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  /// The role being interviewed for, as shown to the model. Copied rather than
+  /// read through `job`, so the session still reads correctly after a posting
+  /// is pruned by `jobs:prune`.
+  role       String
+  category   QuizCategory    @default(TECHNICAL)
+  difficulty Difficulty      @default(MEDIUM)
+  status     InterviewStatus @default(ACTIVE)
+
+  /// How many questions this session is meant to run to. Bounded at creation
+  /// because every turn is three model calls and the free allowance is small.
+  plannedTurns Int @default(5)
+
+  /// The TTS voice, kept so a resumed session does not change interviewer
+  /// mid-conversation.
+  voice String?
+
+  // --- the report, written once at COMPLETED ---
+  /// 0-100.
+  overallScore Int?
+  verdict      String?  @db.Text
+  strengths    String[]
+  improvements String[]
+  /// What the questions were grounded in: [{ marker, title, href, kind }].
+  citations    Json?
+
+  model         String?
+  promptVersion String?
+
+  turns     InterviewTurn[]
+  startedAt DateTime        @default(now())
+  endedAt   DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([userId, startedAt])
+  @@index([status, startedAt])
+  @@index([jobId])
+  @@map("interview_session")
+}
+
+model InterviewTurn {
+  id        String           @id @default(cuid())
+  sessionId String
+  session   InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  position Int
+  role     InterviewTurnRole
+  /// The interviewer's question, or the transcript of the candidate's answer.
+  text     String            @db.Text
+
+  /// How long the candidate spoke, for metering and for the session summary.
+  /// Null on an interviewer turn.
+  audioMs Int?
+
+  // --- grading, on a candidate turn only ---
+  /// 0-100.
+  score    Int?
+  feedback String?  @db.Text
+  /// What a strong answer would have covered and this one did not.
+  missed   String[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([sessionId, position])
+  @@index([sessionId, position])
+  @@map("interview_turn")
+}
+
+// ===========================================================================
 // Industry insights
 // ===========================================================================
 
 model IndustryInsight {
-  id String @id @default(cuid())
+  id   String @id @default(cuid())
   /// "{industry}-{subIndustry}", e.g. "tech-software-development".
   slug String @unique
 
   profiles Profile[]
 
   /// [{ role, min, median, max, currency, location }]
-  salaryRanges Json
+  salaryRanges      Json
   /// Percent per year.
   growthRate        Float
   demandLevel       DemandLevel
@@ -503,7 +619,7 @@ model IndustryInsight {
   lastUpdated DateTime @default(now())
   /// When the scheduler should regenerate. The old code wrote this and never
   /// read it; `insights:refresh` (task 5.2) now does.
-  nextUpdate DateTime
+  nextUpdate  DateTime
 
   @@index([nextUpdate])
   @@map("industry_insight")
@@ -539,12 +655,12 @@ model Job {
   /// Some sources require a followed backlink and attribution (RemoteOK).
   applyUrl String?
 
-  title       String
-  company     String
-  companyLogo String?
-  location    String?
-  isRemote    Boolean         @default(false)
-  workMode    WorkMode?
+  title          String
+  company        String
+  companyLogo    String?
+  location       String?
+  isRemote       Boolean         @default(false)
+  workMode       WorkMode?
   employmentType EmploymentType?
 
   salaryMin      Int?
@@ -554,7 +670,7 @@ model Job {
   tags            String[]
   descriptionHtml String?  @db.Text
   /// Plain text, used for full-text search and chunking.
-  descriptionText String? @db.Text
+  descriptionText String?  @db.Text
 
   publishedAt DateTime?
   ingestedAt  DateTime  @default(now())
@@ -562,11 +678,12 @@ model Job {
   /// posting appearing on several boards.
   fingerprint String
 
-  matches     JobMatch[]
+  matches      JobMatch[]
   applications Application[]
   coverLetters CoverLetter[]
   analyses     ResumeAnalysis[]
   quizAttempts QuizAttempt[]
+  interviews   InterviewSession[]
 
   @@unique([source, sourceId])
   @@unique([fingerprint])
@@ -584,7 +701,7 @@ model JobMatch {
   job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   /// 0-100.
-  score Float
+  score         Float
   /// [{ kind, detail, weight }] — the "why this job" explanation.
   reasons       Json
   missingSkills String[]
@@ -633,10 +750,10 @@ model ApplicationEvent {
   applicationId String
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
-  fromStage ApplicationStage?
-  toStage   ApplicationStage
-  note      String?           @db.Text
-  occurredAt DateTime         @default(now())
+  fromStage  ApplicationStage?
+  toStage    ApplicationStage
+  note       String?           @db.Text
+  occurredAt DateTime          @default(now())
 
   @@index([applicationId, occurredAt])
   @@map("application_event")
@@ -647,17 +764,17 @@ model ApplicationEvent {
 // ===========================================================================
 
 model LearningItem {
-  id       String       @id @default(cuid())
-  title    String
-  url      String       @unique
-  provider String?
-  type     LearningType
-  skills   String[]
-  level    Difficulty?
+  id               String       @id @default(cuid())
+  title            String
+  url              String       @unique
+  provider         String?
+  type             LearningType
+  skills           String[]
+  level            Difficulty?
   estimatedMinutes Int?
-  summary     String?   @db.Text
-  publishedAt DateTime?
-  createdAt   DateTime  @default(now())
+  summary          String?      @db.Text
+  publishedAt      DateTime?
+  createdAt        DateTime     @default(now())
 
   planItems LearningPlanItem[]
 
@@ -672,9 +789,9 @@ model SkillGap {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  skill String
+  skill        String
   /// 0-1: how often this skill appears in the user's matched jobs.
-  importance Float
+  importance   Float
   /// 0-1, self-assessed or inferred from the resume.
   currentLevel Float?
   detectedAt   DateTime @default(now())
@@ -726,9 +843,9 @@ model Digest {
   periodStart DateTime
   periodEnd   DateTime
   /// { updates: [...], gaps: [...], jobs: [...] }
-  payload   Json
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
+  payload     Json
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
 
   @@unique([userId, periodStart])
   @@index([userId, createdAt])
@@ -743,14 +860,14 @@ model Digest {
 /// from (a Job, Resume, LearningItem, ...) but is deliberately not a foreign
 /// key, so one table can index several kinds.
 model Document {
-  id    String       @id @default(cuid())
-  kind  DocumentKind
-  refId String
+  id     String       @id @default(cuid())
+  kind   DocumentKind
+  refId  String
   /// Set for user-private documents (resumes); null for shared corpora.
   userId String?
-  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  title String
+  title       String
   /// Hash of the source text: lets re-indexing skip unchanged documents
   /// instead of re-embedding them.
   contentHash String
@@ -825,11 +942,11 @@ model UsageLedger {
   completionTokens Int        @default(0)
   totalTokens      Int        @default(0)
   /// Millionths of a USD, so cost stays an integer.
-  costMicroUsd Int     @default(0)
+  costMicroUsd     Int        @default(0)
   /// True when the user's own key paid for this call; such calls are metered
   /// but not capped.
-  byok      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  byok             Boolean    @default(false)
+  createdAt        DateTime   @default(now())
 
   @@index([userId, day])
   @@index([feature, createdAt])
@@ -843,17 +960,17 @@ model UserProviderKey {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  provider AiProvider
-  label    String?
+  provider   AiProvider
+  label      String?
   /// AES-256-GCM ciphertext, nonce and auth tag, stored separately.
   ciphertext Bytes
   iv         Bytes
   authTag    Bytes
   /// Which ENCRYPTION_KEY generation encrypted this, for rotation.
-  keyVersion Int    @default(1)
+  keyVersion Int               @default(1)
   /// Last four characters of the plaintext key, for display only.
-  last4  String            @db.Char(4)
-  status ProviderKeyStatus @default(ACTIVE)
+  last4      String            @db.Char(4)
+  status     ProviderKeyStatus @default(ACTIVE)
 
   /// Optional per-feature model overrides, e.g. { COVER_LETTER: "..." }.
   modelPreferences Json?
@@ -877,7 +994,7 @@ model AiRequestLog {
   feature  AiFeature
   provider AiProvider
   model    String
-  byok     Boolean   @default(false)
+  byok     Boolean    @default(false)
 
   latencyMs    Int?
   inputTokens  Int?
@@ -901,12 +1018,12 @@ model IngestionRun {
   source JobSource
   status IngestionStatus @default(RUNNING)
 
-  startedAt    DateTime  @default(now())
-  finishedAt   DateTime?
-  itemsSeen    Int       @default(0)
-  itemsUpserted Int      @default(0)
-  itemsSkipped Int       @default(0)
-  error        String?   @db.Text
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  itemsSeen     Int       @default(0)
+  itemsUpserted Int       @default(0)
+  itemsSkipped  Int       @default(0)
+  error         String?   @db.Text
 
   @@index([source, startedAt])
   @@map("ingestion_run")

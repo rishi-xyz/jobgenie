@@ -20,7 +20,9 @@ output and an audit trail, and works with no provider keys configured at all
 - **Resume builder and teardown** — versioned markdown, ATS scoring, PDF
   export, and a roast that cites the posting's own words
 - **Cover letters** — grounded in your resume and the posting, with citations
-- **Interview prep** — RAG-grounded question sets, graded per answer
+- **Interview prep** — RAG-grounded question sets, graded per answer, plus a
+  **spoken interview** you answer out loud, where each question follows from
+  what you just said
 - **Learning** — skill gaps derived from the jobs you actually match, plus a
   plan and an industry digest
 - **BYOK** — bring your own provider key, stored AES-256-GCM encrypted, which
@@ -99,7 +101,7 @@ bun run start
 ## Scheduled tasks
 
 Background work that used to happen on the request path — and some that never
-happened at all — runs as seven named tasks:
+happened at all — runs as eight named tasks:
 
 | Task                  | What it does                                                    |
 | --------------------- | --------------------------------------------------------------- |
@@ -110,6 +112,7 @@ happened at all — runs as seven named tasks:
 | `matches:compute`     | Scores every onboarded profile against recent postings          |
 | `insights:refresh`    | Regenerates industry insights whose week has elapsed            |
 | `digest:build`        | Collects recent, well-read stories per industry in use          |
+| `interviews:sweep`    | Abandons spoken interviews left open, unanswered, for an hour   |
 
 Run one locally:
 
@@ -189,6 +192,50 @@ path, so a provider outage cannot silently eat a user's daily allowance.
 
 Models are data in `src/server/ai/models.ts` — one place to add a model, change
 a default or reorder a fallback chain.
+
+## Spoken interviews
+
+`/interview/live` is a mock interview you answer out loud. It is the only
+feature here that is more than one provider call per interaction, so it is
+worth saying how it fits together:
+
+```
+speak ──> POST /api/interview/answer ──> Whisper: transcribe the answer
+                                     ──> one model call: grade that answer
+                                         AND ask what follows from it
+      <── the next question, as text <──
+          POST /api/interview/speak  ──> MeloTTS: synthesise one turn
+```
+
+Four decisions are load-bearing:
+
+- **The text is the feature; the voice is an enhancement.** Every question is
+  on screen before it is spoken, every answer is shown as it was transcribed,
+  and typing an answer is a button rather than an error state. A user with no
+  microphone, in an open-plan office, or on a browser that cannot record gets
+  the whole feature.
+- **No audio is stored.** A recording of someone's voice is the most sensitive
+  thing this app could hold, and it is useless once transcribed. A turn keeps
+  the transcript and the duration; the blob is discarded with the request.
+- **`/api/interview/speak` names a turn, not text.** An endpoint that
+  synthesised arbitrary text would be a free text-to-speech API with someone
+  else's quota attached. The only speakable text is a question this app
+  generated, in a session belonging to the caller.
+- **Audio is metered, and your own key cannot cover it.** Workers AI bills
+  neurons while this app's allowance is counted in tokens, so
+  `AUDIO_TOKEN_COST` converts between them with a documented proxy: the
+  reservation is computed from the upload's byte length — which the server
+  measures, rather than a duration the client claims — and then reconciled
+  against the duration Whisper reports it decoded. Both directions appear in
+  the usage ledger under `TRANSCRIBE` and `SPEAK`. No BYOK provider here offers
+  transcription, so unlike every other feature a user key does not lift this
+  cap, and the UI says so.
+
+It needs nothing new in `.env`. It does need the microphone, which is why
+`next.config.ts` sends `Permissions-Policy: microphone=(self)`: a blanket
+`microphone=()` is enforced before any permission prompt, so `getUserMedia`
+rejects and the user is never asked. Recording also requires a secure context —
+`localhost` counts, a LAN IP over plain http does not.
 
 ## Contributing
 

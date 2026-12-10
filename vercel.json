@@ -7,6 +7,7 @@
     { "path": "/api/cron/matches:compute", "schedule": "0 */6 * * *" },
     { "path": "/api/cron/insights:refresh", "schedule": "0 4 * * *" },
     { "path": "/api/cron/jobs:prune", "schedule": "45 3 * * *" },
-    { "path": "/api/cron/digest:build", "schedule": "20 4 * * *" }
+    { "path": "/api/cron/digest:build", "schedule": "20 4 * * *" },
+    { "path": "/api/cron/interviews:sweep", "schedule": "10 */6 * * *" }
   ]
 }
