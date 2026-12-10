@@ -45,12 +45,7 @@ describe("parseResumeMarkdown", () => {
   it("maps heading depth to the three levels a resume has", () => {
     const blocks = parseResumeMarkdown("# Jane\n## Jane again\n### Experience\n#### Acme");
 
-    expect(blocks.map((block) => block.style)).toEqual([
-      "name",
-      "name",
-      "section",
-      "subsection",
-    ]);
+    expect(blocks.map((block) => block.style)).toEqual(["name", "name", "section", "subsection"]);
   });
 
   it("treats a bold-only line as a heading, as every pasted template has", () => {

@@ -192,7 +192,7 @@ export default function ResumeBuilder({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{resumeTitle}</h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             <Link href="/resume" className="hover:underline">
               All resumes
             </Link>
@@ -300,7 +300,7 @@ export default function ResumeBuilder({
         </TabsContent>
         <TabsContent value="markdown" className="space-y-4">
           {source === "form" ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               The builder is rebuilding this document from its fields. Edit here and it becomes
               yours to keep.
             </p>

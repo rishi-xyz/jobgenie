@@ -5,10 +5,7 @@ import { log } from "@/lib/logger";
 import { client } from "@/lib/prisma";
 import { requireOnboardedUser } from "@/server/auth/require-user";
 import type { IndustryInsightsOutput } from "@/server/ai/prompts/industry-insights";
-import {
-  generateIndustryInsights,
-  saveIndustryInsights,
-} from "@/server/insights/generate";
+import { generateIndustryInsights, saveIndustryInsights } from "@/server/insights/generate";
 import type { IndustryInsight } from "@/generated/prisma/client";
 
 const logger = log("dashboard");

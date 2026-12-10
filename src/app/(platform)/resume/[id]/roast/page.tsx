@@ -65,7 +65,7 @@ export default async function ResumeRoastPage({
       ) : (
         <div className="rounded-lg border border-dashed p-10 text-center">
           <p className="font-medium">There is nothing here to score yet.</p>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Write or paste your resume in the editor first.
           </p>
           <Button asChild className="mt-4">

@@ -56,10 +56,7 @@ function tags(value: DevToArticle["tag_list"]): string[] {
   return [];
 }
 
-export function normaliseDevToArticle(
-  input: unknown,
-  skill: string,
-): CatalogueCandidate | null {
+export function normaliseDevToArticle(input: unknown, skill: string): CatalogueCandidate | null {
   const parsed = articleSchema.safeParse(input);
   if (!parsed.success) return null;
 

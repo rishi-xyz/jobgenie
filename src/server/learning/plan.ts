@@ -115,7 +115,9 @@ export async function draftPlan(
 
   for (const gap of wanted) {
     const candidates = await itemsForSkill(gap.skill, ITEMS_PER_SKILL);
-    const chosen = rank(candidates).filter((item) => !used.has(item.id)).slice(0, ITEMS_PER_SKILL);
+    const chosen = rank(candidates)
+      .filter((item) => !used.has(item.id))
+      .slice(0, ITEMS_PER_SKILL);
 
     if (chosen.length === 0) {
       uncovered.push(gap.skill);

@@ -77,11 +77,11 @@ export function RoastView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{resumeTitle}</h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             {job ? (
               <>
-                Scored against{" "}
-                <span className="text-foreground font-medium">{job.title}</span> at {job.company}
+                Scored against <span className="font-medium text-foreground">{job.title}</span> at{" "}
+                {job.company}
               </>
             ) : (
               "Scored against the roles you are targeting"
@@ -92,7 +92,7 @@ export function RoastView({
         <div className="flex items-center gap-2">
           {/* A toggle, not a hidden setting: being roasted without asking for
               it is not feedback. */}
-          <div className="bg-muted inline-flex rounded-md p-0.5">
+          <div className="inline-flex rounded-md bg-muted p-0.5">
             {(
               [
                 ["constructive", "Constructive", Sparkles],
@@ -114,7 +114,10 @@ export function RoastView({
             ))}
           </div>
 
-          <Button onClick={() => run(resumeId, { tone, jobId: job?.id ?? null })} disabled={loading}>
+          <Button
+            onClick={() => run(resumeId, { tone, jobId: job?.id ?? null })}
+            disabled={loading}
+          >
             {loading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
@@ -144,7 +147,7 @@ export function RoastView({
             {roast.strengths.length > 0 ? (
               <div>
                 <p className="mb-1.5 text-sm font-medium">What works</p>
-                <ul className="text-muted-foreground space-y-1 text-sm">
+                <ul className="space-y-1 text-sm text-muted-foreground">
                   {roast.strengths.map((strength) => (
                     <li key={strength}>— {strength}</li>
                   ))}
@@ -183,7 +186,7 @@ function Scores({ roast }: { roast: RoastResult }) {
               {score.value}
             </div>
             <div className="mt-1 text-sm font-medium">{score.label}</div>
-            <div className="text-muted-foreground text-xs">{score.hint}</div>
+            <div className="text-xs text-muted-foreground">{score.hint}</div>
           </CardContent>
         </Card>
       ))}
@@ -212,25 +215,25 @@ function Issues({ issues }: { issues: RoastResult["issues"] }) {
               <Badge variant="outline" className="text-xs">
                 {issue.severity}
               </Badge>
-              <span className="text-muted-foreground text-xs uppercase tracking-wide">
+              <span className="text-xs tracking-wide text-muted-foreground uppercase">
                 {issue.section}
               </span>
             </div>
 
             <p className="font-medium">{issue.problem}</p>
-            <p className="text-muted-foreground mt-1 text-sm">{issue.fix}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{issue.fix}</p>
 
             {issue.before || issue.after ? (
               <div className="mt-3 space-y-2 text-sm">
                 {issue.before ? (
                   <div className="rounded border border-rose-500/30 bg-rose-500/5 p-2.5">
-                    <div className="text-muted-foreground mb-1 text-xs uppercase">Now</div>
+                    <div className="mb-1 text-xs text-muted-foreground uppercase">Now</div>
                     <div className="line-through decoration-rose-500/40">{issue.before}</div>
                   </div>
                 ) : null}
                 {issue.after ? (
                   <div className="rounded border border-emerald-500/30 bg-emerald-500/5 p-2.5">
-                    <div className="text-muted-foreground mb-1 text-xs uppercase">Instead</div>
+                    <div className="mb-1 text-xs text-muted-foreground uppercase">Instead</div>
                     <div>{issue.after}</div>
                   </div>
                 ) : null}

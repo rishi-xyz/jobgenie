@@ -19,7 +19,10 @@ const USER = "resume-user";
 const OTHER = "resume-user-other";
 const JOB = "resume-job";
 
-const profile = { id: USER, profile: { industry: "tech", seniority: "SENIOR", targetRoles: ["Platform Engineer"] } };
+const profile = {
+  id: USER,
+  profile: { industry: "tech", seniority: "SENIOR", targetRoles: ["Platform Engineer"] },
+};
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/auth/require-user", () => ({

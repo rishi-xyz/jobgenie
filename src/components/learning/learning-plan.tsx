@@ -88,7 +88,7 @@ export function LearningPlanCard({
             )}
             Build a plan
           </Button>
-          {blocked ? <p className="text-muted-foreground mt-2 text-sm">{blocked}</p> : null}
+          {blocked ? <p className="mt-2 text-sm text-muted-foreground">{blocked}</p> : null}
         </CardContent>
       </Card>
     );
@@ -130,7 +130,7 @@ export function LearningPlanCard({
 
       <CardContent className="space-y-5">
         {plan.rationale ? (
-          <p className="text-muted-foreground text-sm leading-relaxed">{plan.rationale}</p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{plan.rationale}</p>
         ) : null}
 
         {[...bySkill.entries()].map(([skill, items]) => (
@@ -180,7 +180,7 @@ export function LearningPlanCard({
                       </a>
 
                       {entry.item.summary ? (
-                        <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs">
+                        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                           {entry.item.summary}
                         </p>
                       ) : null}
@@ -190,7 +190,7 @@ export function LearningPlanCard({
                           {entry.item.provider ?? entry.item.type.toLowerCase()}
                         </Badge>
                         {time ? (
-                          <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {/* The publisher's own estimate, not ours. */}
                             {time}

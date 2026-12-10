@@ -38,9 +38,9 @@ export default async function ResumePage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Resumes</h1>
-          <p className="text-muted-foreground text-sm">
-            One per kind of role you are going after. The primary one is what cover letters and
-            job matching read.
+          <p className="text-sm text-muted-foreground">
+            One per kind of role you are going after. The primary one is what cover letters and job
+            matching read.
           </p>
         </div>
         <NewResumeButton />
@@ -60,7 +60,7 @@ export default async function ResumePage() {
                         {resume.title}
                       </Link>
                     </CardTitle>
-                    <p className="text-muted-foreground mt-1 text-xs">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Edited{" "}
                       {resume.updatedAt.toLocaleDateString(undefined, {
                         day: "numeric",
@@ -99,12 +99,12 @@ export default async function ResumePage() {
                     >
                       {latest.overallScore}
                     </span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-xs text-muted-foreground">
                       overall · ATS {latest.atsScore}
                     </span>
                   </div>
                 ) : (
-                  <p className="text-muted-foreground text-sm">Not scored yet.</p>
+                  <p className="text-sm text-muted-foreground">Not scored yet.</p>
                 )}
 
                 <div className="flex gap-2">

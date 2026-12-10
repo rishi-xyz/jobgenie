@@ -52,7 +52,7 @@ export function SkillRadar({ radar }: { radar: GapRadar }) {
               <span className={row.covered ? "" : "font-medium"}>{row.skill}</span>
             </div>
 
-            <div className="bg-muted h-2 flex-1 overflow-hidden rounded">
+            <div className="h-2 flex-1 overflow-hidden rounded bg-muted">
               <div
                 className={`h-full rounded ${
                   row.covered ? "bg-emerald-500/60" : "bg-amber-500/80"
@@ -61,13 +61,13 @@ export function SkillRadar({ radar }: { radar: GapRadar }) {
               />
             </div>
 
-            <div className="text-muted-foreground w-20 shrink-0 text-right text-xs tabular-nums">
+            <div className="w-20 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
               {row.postings} {row.postings === 1 ? "role" : "roles"}
             </div>
           </div>
         ))}
 
-        <p className="text-muted-foreground pt-1 text-xs">
+        <p className="pt-1 text-xs text-muted-foreground">
           Green is covered by your resume or profile; amber is a gap. Coverage is matched against
           your words, so a skill you have but never wrote down counts as a gap — because to a
           recruiter it is one.

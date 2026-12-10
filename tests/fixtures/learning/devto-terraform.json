@@ -14,12 +14,7 @@
     "canonical_url": "https://dev.to/hadil/i-provisioned-my-keycloak-infrastructure-with-terraform-heres-what-id-automate-57oa",
     "published_at": "2026-12-02T09:34:26Z",
     "reading_time_minutes": 13,
-    "tag_list": [
-      "keycloak",
-      "terraform",
-      "automation",
-      "security"
-    ],
+    "tag_list": ["keycloak", "terraform", "automation", "security"],
     "tags": "keycloak, terraform, automation, security",
     "user": {
       "name": "Hadil Ben Abdallah",
@@ -47,12 +42,7 @@
     "canonical_url": "https://dev.to/ndcodes/day-99-one-link-short-and-a-header-i-did-not-send-3m4k",
     "published_at": "2026-12-04T18:00:00Z",
     "reading_time_minutes": 7,
-    "tag_list": [
-      "devops",
-      "terraform",
-      "azure",
-      "aws"
-    ],
+    "tag_list": ["devops", "terraform", "azure", "aws"],
     "tags": "devops, terraform, azure, aws",
     "user": {
       "name": "Nnamdi Felix Ibe",
@@ -80,12 +70,7 @@
     "canonical_url": "https://dev.to/ndcodes/day-100-an-alarm-with-no-subscriber-and-app-gateway-built-in-seconds-4g6i",
     "published_at": "2026-12-05T10:00:00Z",
     "reading_time_minutes": 7,
-    "tag_list": [
-      "devops",
-      "terraform",
-      "azure",
-      "aws"
-    ],
+    "tag_list": ["devops", "terraform", "azure", "aws"],
     "tags": "devops, terraform, azure, aws",
     "user": {
       "name": "Nnamdi Felix Ibe",
@@ -113,12 +98,7 @@
     "canonical_url": "https://ctaverna.github.io/local-terraform-reviewer/",
     "published_at": "2026-11-28T21:46:57Z",
     "reading_time_minutes": 16,
-    "tag_list": [
-      "aws",
-      "terraform",
-      "llm",
-      "security"
-    ],
+    "tag_list": ["aws", "terraform", "llm", "security"],
     "tags": "aws, terraform, llm, security",
     "user": {
       "name": "Claudio Taverna",
@@ -153,12 +133,7 @@
     "canonical_url": "https://dev.to/ndcodes/day-96-a-private-key-in-the-state-file-and-a-409-that-meant-something-else-1dcd",
     "published_at": "2026-11-30T18:00:00Z",
     "reading_time_minutes": 7,
-    "tag_list": [
-      "devops",
-      "terraform",
-      "azure",
-      "aws"
-    ],
+    "tag_list": ["devops", "terraform", "azure", "aws"],
     "tags": "devops, terraform, azure, aws",
     "user": {
       "name": "Nnamdi Felix Ibe",
@@ -186,12 +161,7 @@
     "canonical_url": "https://dev.to/ndcodes/day-94-a-state-file-is-not-the-cloud-and-an-empty-string-that-deleted-something-hia",
     "published_at": "2026-11-28T09:00:00Z",
     "reading_time_minutes": 7,
-    "tag_list": [
-      "devops",
-      "terraform",
-      "azure",
-      "aws"
-    ],
+    "tag_list": ["devops", "terraform", "azure", "aws"],
     "tags": "devops, terraform, azure, aws",
     "user": {
       "name": "Nnamdi Felix Ibe",

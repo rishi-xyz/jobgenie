@@ -150,7 +150,9 @@ export function buildResumeRoastPrompt(input: {
     `- Score: ${input.audit.score}/100 across ${input.audit.checks.length} checks`,
     `- Length: ${input.audit.wordCount} words`,
     failed.length
-      ? failed.map((check) => `- FAILED (${check.severity}): ${check.label} — ${check.detail}`).join("\n")
+      ? failed
+          .map((check) => `- FAILED (${check.severity}): ${check.label} — ${check.detail}`)
+          .join("\n")
       : "- Every structural check passed.",
     "",
     "## Keyword demand (counted, not estimated)",

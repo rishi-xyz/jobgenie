@@ -99,7 +99,12 @@ describe("contact details", () => {
   });
 
   it("accepts international phone formats", () => {
-    for (const phone of ["+49 151 2345 6789", "(020) 7946 0958", "+1-415-555-0132", "07700 900123"]) {
+    for (const phone of [
+      "+49 151 2345 6789",
+      "(020) 7946 0958",
+      "+1-415-555-0132",
+      "07700 900123",
+    ]) {
       expect(check(`- Phone: ${phone}`, "phone").passed).toBe(true);
     }
   });
@@ -174,11 +179,13 @@ describe("dates", () => {
 describe("parseability", () => {
   it("flags tables, images and embedded HTML", () => {
     // These are the classic reasons a resume arrives at the far end empty.
-    expect(check(`${GOOD}\n| Skill | Level |\n| --- | --- |\n| Go | 5 |`, "parseable").detail).toContain(
-      "table",
-    );
+    expect(
+      check(`${GOOD}\n| Skill | Level |\n| --- | --- |\n| Go | 5 |`, "parseable").detail,
+    ).toContain("table");
     expect(check(`${GOOD}\n![headshot](me.png)`, "parseable").detail).toContain("image");
-    expect(check(`${GOOD}\n<table><tr><td>Go</td></tr></table>`, "parseable").detail).toContain("HTML");
+    expect(check(`${GOOD}\n<table><tr><td>Go</td></tr></table>`, "parseable").detail).toContain(
+      "HTML",
+    );
     expect(check(`${GOOD}\n┌──────────┐`, "parseable").detail).toContain("box-drawing");
   });
 

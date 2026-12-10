@@ -332,14 +332,7 @@ describe("job functions are not skills", () => {
      * tags, offered a backend engineer two articles on sales.
      */
     const skills = jobSkills({
-      tags: [
-        "Software Engineering",
-        "Sales",
-        "Any",
-        "Midweight",
-        "Kubernetes",
-        "Go",
-      ],
+      tags: ["Software Engineering", "Sales", "Any", "Midweight", "Kubernetes", "Go"],
     });
 
     expect(skills).toEqual(["Kubernetes", "Go"]);

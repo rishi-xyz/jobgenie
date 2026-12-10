@@ -14,12 +14,7 @@
     "canonical_url": "https://dev.to/aws-builders/demystifying-kubernetes-etcd-inside-the-clusters-brain-state-store-4l6k",
     "published_at": "2026-10-06T17:36:18Z",
     "reading_time_minutes": 5,
-    "tag_list": [
-      "kubernetes",
-      "cloud",
-      "devops",
-      "containers"
-    ],
+    "tag_list": ["kubernetes", "cloud", "devops", "containers"],
     "tags": "kubernetes, cloud, devops, containers",
     "user": {
       "name": "Pravesh Sudha",
@@ -54,12 +49,7 @@
     "canonical_url": "https://dev.to/alexgeorgiev17/kubernetes-135s-kubelet-refuses-to-start-on-a-cgroup-v1-host-by-default-4o3h",
     "published_at": "2026-10-21T10:00:00Z",
     "reading_time_minutes": 7,
-    "tag_list": [
-      "kubernetes",
-      "devops",
-      "containers",
-      "linux"
-    ],
+    "tag_list": ["kubernetes", "devops", "containers", "linux"],
     "tags": "kubernetes, devops, containers, linux",
     "user": {
       "name": "Alex Georgiev",
@@ -87,12 +77,7 @@
     "canonical_url": "https://dev.to/hadil/nexpath-review-can-an-ai-prompt-quality-layer-make-ai-coding-safer-24",
     "published_at": "2026-09-11T09:26:59Z",
     "reading_time_minutes": 15,
-    "tag_list": [
-      "ai",
-      "coding",
-      "agents",
-      "kubernetes"
-    ],
+    "tag_list": ["ai", "coding", "agents", "kubernetes"],
     "tags": "ai, coding, agents, kubernetes",
     "user": {
       "name": "Hadil Ben Abdallah",
@@ -120,12 +105,7 @@
     "canonical_url": "https://dev.to/gde/vllm-and-sglang-on-tpu-production-serving-with-llm-d-10-57li",
     "published_at": "2026-12-01T00:28:25Z",
     "reading_time_minutes": 29,
-    "tag_list": [
-      "tpu",
-      "vllm",
-      "llm",
-      "kubernetes"
-    ],
+    "tag_list": ["tpu", "vllm", "llm", "kubernetes"],
     "tags": "tpu, vllm, llm, kubernetes",
     "user": {
       "name": "Omotayo Aina",
@@ -160,12 +140,7 @@
     "canonical_url": "https://dev.to/expiryradar/aws-extended-support-what-it-costs-and-how-to-find-everything-youre-about-to-pay-for-6i",
     "published_at": "2026-11-12T22:39:21Z",
     "reading_time_minutes": 9,
-    "tag_list": [
-      "aws",
-      "kubernetes",
-      "devops",
-      "postgres"
-    ],
+    "tag_list": ["aws", "kubernetes", "devops", "postgres"],
     "tags": "aws, kubernetes, devops, postgres",
     "user": {
       "name": "Alexandr Kalashnikov",
@@ -193,12 +168,7 @@
     "canonical_url": "https://dev.to/gde/gke-across-two-regions-two-failover-layers-each-with-its-own-job-21km",
     "published_at": "2026-12-07T04:53:20Z",
     "reading_time_minutes": 17,
-    "tag_list": [
-      "googlecloud",
-      "kubernetes",
-      "devops",
-      "architecture"
-    ],
+    "tag_list": ["googlecloud", "kubernetes", "devops", "architecture"],
     "tags": "googlecloud, kubernetes, devops, architecture",
     "user": {
       "name": "Miguel Moreno",

@@ -138,9 +138,7 @@ export function ResumeCardActions({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => run(() => deleteResume(resumeId), "Resume deleted")}
-            >
+            <AlertDialogAction onClick={() => run(() => deleteResume(resumeId), "Resume deleted")}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -14,18 +14,10 @@
       "companySlug": "nex",
       "companyName": "Nex",
       "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/12/d849355a2e3e-221.webp",
-      "jobIndustry": [
-        "DevOps & Infrastructure"
-      ],
-      "jobType": [
-        "Full-Time"
-      ],
-      "jobTypeSlugs": [
-        "full-time"
-      ],
-      "jobLevelSlugs": [
-        "director"
-      ],
+      "jobIndustry": ["DevOps & Infrastructure"],
+      "jobType": ["Full-Time"],
+      "jobTypeSlugs": ["full-time"],
+      "jobLevelSlugs": ["director"],
       "jobGeo": "USA",
       "jobLevel": "Director",
       "jobExcerpt": "Nex is on a mission to help families rediscover the joy of movement. Created by parents for parents, Nex combines technology and play to deliver fun, social, and interactive experiences powered by natural body motion, encouraging kids and adults to move more, play more, and have fun together. Nex Playground, the company\u2019s award-winning active play&hellip;",
@@ -45,18 +37,10 @@
       "companySlug": "distro",
       "companyName": "Distro",
       "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/12/ca1bd1aabb80-221.webp",
-      "jobIndustry": [
-        "Sales"
-      ],
-      "jobType": [
-        "Full-Time"
-      ],
-      "jobTypeSlugs": [
-        "full-time"
-      ],
-      "jobLevelSlugs": [
-        "director"
-      ],
+      "jobIndustry": ["Sales"],
+      "jobType": ["Full-Time"],
+      "jobTypeSlugs": ["full-time"],
+      "jobLevelSlugs": ["director"],
       "jobGeo": "USA",
       "jobLevel": "Director",
       "jobExcerpt": "Ready to take your sales career to the next level? Join a recognized leader in Human Capital Management (HCM) solutions, helping businesses streamline HR, payroll, employee benefits, and workforce management. Named one of FORTUNE\u00ae Magazine's Most Innovative Companies for two consecutive years, this organization supports over 740,000 business clients across the U.S. and Europe. Why&hellip;",

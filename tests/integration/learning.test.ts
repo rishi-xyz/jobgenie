@@ -46,9 +46,7 @@ vi.mock("@/server/ai/run", () => ({ runStructured }));
 const { catalogueSkills, itemsForSkill } = await import("@/server/learning/catalog");
 const { buildDigest, pruneDigest, recentUpdates } = await import("@/server/learning/digest");
 const { skillRadar } = await import("@/server/learning/gaps");
-const { draftPlan, getActivePlan, planProgress, savePlan } = await import(
-  "@/server/learning/plan"
-);
+const { draftPlan, getActivePlan, planProgress, savePlan } = await import("@/server/learning/plan");
 const { buildLearningPlan, toggleLearningItem } = await import("@/actions/learning");
 
 function candidate(overrides: Partial<Record<string, unknown>> = {}) {
@@ -163,7 +161,10 @@ describe("the catalogue", () => {
 
   it("drops articles nobody reacted to", async () => {
     fetchDevToArticles.mockResolvedValue({
-      candidates: [candidate({ signal: 0 }), candidate({ url: "https://dev.to/example/b", signal: 25 })],
+      candidates: [
+        candidate({ signal: 0 }),
+        candidate({ url: "https://dev.to/example/b", signal: 25 }),
+      ],
       skipped: 0,
     });
 
@@ -346,8 +347,16 @@ describe("building a plan", () => {
 
     fetchDevToArticles.mockImplementation(async ({ skill }: { skill: string }) => ({
       candidates: [
-        candidate({ url: `https://dev.to/example/${skill}-1`, skills: [skill], estimatedMinutes: 6 }),
-        candidate({ url: `https://dev.to/example/${skill}-2`, skills: [skill], estimatedMinutes: 20 }),
+        candidate({
+          url: `https://dev.to/example/${skill}-1`,
+          skills: [skill],
+          estimatedMinutes: 6,
+        }),
+        candidate({
+          url: `https://dev.to/example/${skill}-2`,
+          skills: [skill],
+          estimatedMinutes: 20,
+        }),
       ],
       skipped: 0,
     }));
@@ -367,7 +376,9 @@ describe("building a plan", () => {
     // The unique (planId, itemId) constraint would reject the second, and a
     // repeated step reads as padding.
     fetchDevToArticles.mockResolvedValue({
-      candidates: [candidate({ url: "https://dev.to/example/shared", skills: ["Terraform", "Kubernetes"] })],
+      candidates: [
+        candidate({ url: "https://dev.to/example/shared", skills: ["Terraform", "Kubernetes"] }),
+      ],
       skipped: 0,
     });
 
@@ -429,10 +440,14 @@ describe("building a plan", () => {
 
   it("refuses to save a plan with nothing in it", async () => {
     await expect(
-      savePlan(USER, { reason: "no-matches", skills: [], uncovered: [], totalMinutes: 0, sampleSize: 0 }, {
-        title: "Empty",
-        rationale: null,
-      }),
+      savePlan(
+        USER,
+        { reason: "no-matches", skills: [], uncovered: [], totalMinutes: 0, sampleSize: 0 },
+        {
+          title: "Empty",
+          rationale: null,
+        },
+      ),
     ).rejects.toThrow(/nothing to put in a plan/i);
   });
 
@@ -549,7 +564,13 @@ describe("progress", () => {
     const updated = await getActivePlan(USER);
     const progress = planProgress(updated!);
 
-    expect(progress).toMatchObject({ done: 1, total: 2, percent: 50, minutes: 40, minutesLeft: 30 });
+    expect(progress).toMatchObject({
+      done: 1,
+      total: 2,
+      percent: 50,
+      minutes: 40,
+      minutesLeft: 30,
+    });
   });
 
   it("unticks an item", async () => {
@@ -569,7 +590,12 @@ describe("progress", () => {
 
   it("will not tick an item in someone else's plan", async () => {
     const item = await client.learningItem.create({
-      data: { title: "Theirs", url: "https://dev.to/example/theirs", type: "ARTICLE", skills: ["Go"] },
+      data: {
+        title: "Theirs",
+        url: "https://dev.to/example/theirs",
+        type: "ARTICLE",
+        skills: ["Go"],
+      },
     });
     const theirs = await client.learningPlan.create({
       data: {
@@ -580,7 +606,9 @@ describe("progress", () => {
       include: { items: true },
     });
 
-    await expect(toggleLearningItem(theirs.items[0].id, true)).rejects.toThrow(/not in one of your/i);
+    await expect(toggleLearningItem(theirs.items[0].id, true)).rejects.toThrow(
+      /not in one of your/i,
+    );
 
     const unchanged = await client.learningPlanItem.findUniqueOrThrow({
       where: { id: theirs.items[0].id },

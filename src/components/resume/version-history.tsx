@@ -58,8 +58,8 @@ export function VersionHistory({ resumeId }: { resumeId: string }) {
         <DialogHeader>
           <DialogTitle>Earlier versions</DialogTitle>
           <DialogDescription>
-            Each one is the resume as it was before a change. Restoring keeps the current text as
-            a version too.
+            Each one is the resume as it was before a change. Restoring keeps the current text as a
+            version too.
           </DialogDescription>
         </DialogHeader>
 
@@ -76,10 +76,10 @@ export function VersionHistory({ resumeId }: { resumeId: string }) {
                     <p className="text-sm font-medium">
                       Version {version.version}
                       {version.note ? (
-                        <span className="text-muted-foreground font-normal"> — {version.note}</span>
+                        <span className="font-normal text-muted-foreground"> — {version.note}</span>
                       ) : null}
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-xs text-muted-foreground">
                       {version.createdAt.toLocaleString()}
                     </p>
                   </div>
@@ -108,7 +108,7 @@ export function VersionHistory({ resumeId }: { resumeId: string }) {
                     Restore
                   </Button>
                 </div>
-                <pre className="text-muted-foreground mt-2 max-h-28 overflow-hidden whitespace-pre-wrap text-xs">
+                <pre className="mt-2 max-h-28 overflow-hidden text-xs whitespace-pre-wrap text-muted-foreground">
                   {version.content.slice(0, 400)}
                   {version.content.length > 400 ? "…" : ""}
                 </pre>
@@ -116,7 +116,7 @@ export function VersionHistory({ resumeId }: { resumeId: string }) {
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground py-6 text-center text-sm">
+          <p className="py-6 text-center text-sm text-muted-foreground">
             No earlier versions yet. One is kept each time you save a change.
           </p>
         )}

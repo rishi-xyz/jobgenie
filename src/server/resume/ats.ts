@@ -85,11 +85,44 @@ const UNPARSEABLE = [
 ];
 
 const ACTION_VERBS = [
-  "built", "led", "shipped", "designed", "owned", "drove", "launched", "migrated", "reduced",
-  "increased", "improved", "automated", "scaled", "delivered", "created", "developed",
-  "implemented", "architected", "mentored", "introduced", "rewrote", "cut", "grew", "ran",
-  "established", "negotiated", "coordinated", "managed", "analysed", "analyzed", "optimised",
-  "optimized", "refactored", "debugged", "deployed", "maintained", "tested", "documented",
+  "built",
+  "led",
+  "shipped",
+  "designed",
+  "owned",
+  "drove",
+  "launched",
+  "migrated",
+  "reduced",
+  "increased",
+  "improved",
+  "automated",
+  "scaled",
+  "delivered",
+  "created",
+  "developed",
+  "implemented",
+  "architected",
+  "mentored",
+  "introduced",
+  "rewrote",
+  "cut",
+  "grew",
+  "ran",
+  "established",
+  "negotiated",
+  "coordinated",
+  "managed",
+  "analysed",
+  "analyzed",
+  "optimised",
+  "optimized",
+  "refactored",
+  "debugged",
+  "deployed",
+  "maintained",
+  "tested",
+  "documented",
 ];
 
 function headings(markdown: string): string[] {
@@ -111,7 +144,12 @@ function headings(markdown: string): string[] {
     }
 
     const trimmed = line.trim();
-    if (trimmed.length > 2 && trimmed.length < 40 && trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed)) {
+    if (
+      trimmed.length > 2 &&
+      trimmed.length < 40 &&
+      trimmed === trimmed.toUpperCase() &&
+      /[A-Z]/.test(trimmed)
+    ) {
       found.push(trimmed.toLowerCase());
     }
   }
@@ -150,7 +188,11 @@ export function auditResume(markdown: string): AtsAudit {
   );
 
   const withActionVerb = bullets.filter((bullet) => {
-    const first = bullet.toLowerCase().replace(/^[^a-z]+/, "").split(/\s+/)[0] ?? "";
+    const first =
+      bullet
+        .toLowerCase()
+        .replace(/^[^a-z]+/, "")
+        .split(/\s+/)[0] ?? "";
     return ACTION_VERBS.includes(first.replace(/[^a-z]/g, ""));
   });
 
@@ -223,8 +265,8 @@ export function auditResume(markdown: string): AtsAudit {
         words.length === 0
           ? "There is nothing here to parse."
           : unparseable.length === 0
-          ? "Plain text throughout"
-          : `Contains ${unparseable.map((rule) => rule.label).join(", ")}, which parsers drop or scramble.`,
+            ? "Plain text throughout"
+            : `Contains ${unparseable.map((rule) => rule.label).join(", ")}, which parsers drop or scramble.`,
       weight: 0.12,
       severity: "HIGH",
     },

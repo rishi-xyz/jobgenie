@@ -22,7 +22,7 @@ export default async function LearnPage() {
     <div className="container mx-auto space-y-6 py-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Learn</h1>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-sm text-muted-foreground">
           Counted from the roles you are matching, not from a list of what is popular.
         </p>
       </div>

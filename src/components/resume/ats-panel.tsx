@@ -41,7 +41,7 @@ export function AtsPanel({ audit, compact = false }: { audit: AtsAudit; compact?
             <div className={`text-3xl font-semibold tabular-nums ${scoreTone(audit.score)}`}>
               {audit.score}
             </div>
-            <div className="text-muted-foreground text-xs">of 100</div>
+            <div className="text-xs text-muted-foreground">of 100</div>
           </div>
         </div>
         <Progress value={audit.score} className="mt-2 h-1.5" />
@@ -70,7 +70,7 @@ export function AtsPanel({ audit, compact = false }: { audit: AtsAudit; compact?
         )}
 
         {compact && failed.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             All {audit.checks.length} checks pass. {audit.wordCount} words.
           </p>
         ) : null}
@@ -106,22 +106,18 @@ export function KeywordPanel({ keywords }: { keywords: KeywordGapReport }) {
               {keywords.gaps.map((gap) => (
                 <Badge key={gap.keyword} variant="outline" className="font-normal">
                   {gap.keyword}
-                  <span className="text-muted-foreground ml-1.5 tabular-nums">
-                    {gap.postings}
-                  </span>
+                  <span className="ml-1.5 text-muted-foreground tabular-nums">{gap.postings}</span>
                 </Badge>
               ))}
             </div>
-            <p className="text-muted-foreground mt-2 flex items-start gap-1.5 text-xs">
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
               <Info className="mt-0.5 h-3 w-3 shrink-0" />
-              The number is how many of those postings ask for it. Only add what you have
-              actually done.
+              The number is how many of those postings ask for it. Only add what you have actually
+              done.
             </p>
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm">
-            No notable gaps against {sourceLabel}.
-          </p>
+          <p className="text-sm text-muted-foreground">No notable gaps against {sourceLabel}.</p>
         )}
 
         {keywords.covered.length > 0 ? (

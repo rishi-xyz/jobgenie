@@ -54,7 +54,7 @@ export function IndustryDigest({
            * industry. A digest that pads itself is one a user learns to
            * distrust.
            */
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             {industry
               ? "The sources behind this digest cover some fields far better than others, and nothing recent came back for yours. It refreshes daily."
               : "Set your industry in your profile and this fills in."}
@@ -66,7 +66,7 @@ export function IndustryDigest({
                 <Badge variant="outline" className="text-xs font-normal">
                   {KIND_LABELS[update.kind]}
                 </Badge>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-xs text-muted-foreground">
                   {update.publishedAt.toLocaleDateString(undefined, {
                     day: "numeric",
                     month: "short",
@@ -85,7 +85,7 @@ export function IndustryDigest({
                 <ExternalLink className="ml-1 inline h-3 w-3" />
               </a>
 
-              <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs">{update.summary}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{update.summary}</p>
             </div>
           ))
         )}

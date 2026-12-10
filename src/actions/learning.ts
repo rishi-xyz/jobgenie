@@ -5,10 +5,7 @@ import { revalidatePath } from "next/cache";
 import { client } from "@/lib/prisma";
 import { log } from "@/lib/logger";
 import { runStructured } from "@/server/ai/run";
-import {
-  buildLearningPlanPrompt,
-  learningPlanSchema,
-} from "@/server/ai/prompts/learning-plan";
+import { buildLearningPlanPrompt, learningPlanSchema } from "@/server/ai/prompts/learning-plan";
 import { aiResult, type AiActionResult } from "@/server/ai/result";
 import { requireUserForAction } from "@/server/auth/require-user";
 import { recentUpdates } from "@/server/learning/digest";

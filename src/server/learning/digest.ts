@@ -2,7 +2,10 @@ import "server-only";
 
 import { log } from "@/lib/logger";
 import { client } from "@/lib/prisma";
-import { fetchHackerNewsUpdates, type NormalizedUpdate } from "@/server/learning/sources/hackernews";
+import {
+  fetchHackerNewsUpdates,
+  type NormalizedUpdate,
+} from "@/server/learning/sources/hackernews";
 import { queriesForIndustry } from "@/server/learning/topics";
 
 const logger = log("learning:digest");
@@ -89,10 +92,7 @@ export async function buildDigest(
     stored++;
   }
 
-  logger.info(
-    { industrySlug, queries: queries.length, found: byUrl.size, stored },
-    "digest built",
-  );
+  logger.info({ industrySlug, queries: queries.length, found: byUrl.size, stored }, "digest built");
 
   return {
     industrySlug,

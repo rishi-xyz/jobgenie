@@ -132,7 +132,9 @@ describe("Hacker News updates", () => {
   });
 
   it("rejects a hit with no title or an unparseable date", () => {
-    expect(normaliseHackerNewsHit({ objectID: "3", created_at: "2026-12-01T00:00:00Z" })).toBeNull();
+    expect(
+      normaliseHackerNewsHit({ objectID: "3", created_at: "2026-12-01T00:00:00Z" }),
+    ).toBeNull();
     expect(
       normaliseHackerNewsHit({ objectID: "4", title: "Fine", created_at: "not a date" }),
     ).toBeNull();

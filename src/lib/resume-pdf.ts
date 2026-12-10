@@ -193,7 +193,12 @@ export function renderResumePdf(markdown: string, options: ResumePdfOptions = {}
 export function resumeFileName(name: string | null | undefined, title: string): string {
   const parts = [name, title]
     .filter((part): part is string => Boolean(part?.trim()))
-    .map((part) => part.trim().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-"));
+    .map((part) =>
+      part
+        .trim()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/\s+/g, "-"),
+    );
 
   return `${parts.join("-") || "resume"}.pdf`.toLowerCase();
 }
