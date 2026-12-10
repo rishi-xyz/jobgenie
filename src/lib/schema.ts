@@ -194,6 +194,13 @@ export const coverLetterSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
   jobTitle: z.string().min(1, "Job title is required"),
   jobDescription: z.string().min(1, "Job description is required"),
+  /**
+   * Set when the letter is being written for a posting from the board rather
+   * than for pasted text. It is what lets generation ground itself in the
+   * posting's own requirement passages and cite them (task 4.3), so it travels
+   * with the form rather than being re-derived from the company name.
+   */
+  jobId: z.string().optional(),
 });
 
 export type OnboardingInput = z.input<typeof onboardingSchema>;

@@ -1,5 +1,6 @@
 import {
   BrainCircuit,
+  Briefcase,
   ChevronDown,
   FileText,
   GraduationCap,
@@ -40,6 +41,16 @@ export default async function Header() {
         </Link>
 
         <div className="flex items-center space-x-2 md:space-x-4">
+          <Link href="/jobs">
+            <Button variant="outline" className="hidden items-center gap-2 md:inline-flex">
+              <Briefcase className="h-4 w-4" aria-hidden="true" />
+              Jobs
+            </Button>
+            <Button variant="ghost" className="h-10 w-10 p-0 md:hidden" aria-label="Jobs">
+              <Briefcase className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </Link>
+
           <Link href="/dashboard">
             <Button variant="outline" className="hidden items-center gap-2 md:inline-flex">
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />

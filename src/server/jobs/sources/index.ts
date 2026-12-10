@@ -20,10 +20,7 @@ export const JOB_SOURCE_BY_NAME: Partial<Record<JobSource, JobSourceAdapter>> = 
   JOB_SOURCES.map((adapter) => [adapter.source, adapter]),
 );
 
-/** What a job card must display for its source. Null for MANUAL. */
-export function attributionFor(source: JobSource) {
-  return JOB_SOURCE_BY_NAME[source]?.attribution ?? null;
-}
+export { attributionFor } from "@/server/jobs/attribution";
 
 export { arbeitnow, jobicy, remoteok, remotive };
 export type { JobSourceAdapter };

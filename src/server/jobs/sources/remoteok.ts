@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ATTRIBUTIONS } from "@/server/jobs/attribution";
 import {
   cap,
   cleanTags,
@@ -115,13 +116,7 @@ export function parseRemoteOkPage(payload: unknown): FetchedPage {
 
 export const remoteok: JobSourceAdapter = {
   source: "REMOTEOK",
-  attribution: {
-    name: "Remote OK",
-    url: "https://remoteok.com",
-    requiresFollowedLink: true,
-    applyMustUseSourceUrl: true,
-    notice: "Listing from Remote OK",
-  },
+  attribution: ATTRIBUTIONS.REMOTEOK,
   minIntervalMs: 6 * 60 * 60 * 1_000,
   maxPages: 1,
   retentionDays: 30,

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/provider/theme-provider";
 
@@ -35,7 +37,10 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          {/* nuqs needs an adapter to know how this app navigates. Without it
+              every useQueryStates hook throws at render, so it is mounted once
+              here rather than per page. */}
+          <NuqsAdapter>{children}</NuqsAdapter>
           {/* Sonner's Toaster was never mounted anywhere, while toast() was
               called in ~20 places including every error path in useFetch. All
               of that reporting was silent. */}

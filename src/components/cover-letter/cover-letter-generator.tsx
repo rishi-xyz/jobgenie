@@ -19,7 +19,16 @@ import { z } from "zod";
 
 type CoverLetterFormData = z.infer<typeof coverLetterSchema>;
 
-export default function CoverLetterGenerator() {
+/**
+ * `defaults` arrive when the user came from a posting on /jobs: the company,
+ * title and description are already known, and re-typing them is both friction
+ * and a way to lose the jobId that grounds generation in the real posting.
+ */
+export default function CoverLetterGenerator({
+  defaults,
+}: {
+  defaults?: Partial<CoverLetterFormData>;
+}) {
   const router = useRouter();
 
   const {
@@ -29,6 +38,7 @@ export default function CoverLetterGenerator() {
     reset,
   } = useForm<CoverLetterFormData>({
     resolver: zodResolver(coverLetterSchema),
+    defaultValues: defaults,
   });
 
   const {
@@ -54,7 +64,7 @@ export default function CoverLetterGenerator() {
   }, [generatedLetter, reset, router]);
 
   const onSubmit = async (data: CoverLetterFormData) => {
-    await generateLetterFn(data);
+    await generateLetterFn({ ...data, jobId: defaults?.jobId ?? data.jobId ?? null });
   };
 
   return (

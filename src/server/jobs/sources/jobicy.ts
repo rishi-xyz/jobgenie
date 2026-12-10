@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ATTRIBUTIONS } from "@/server/jobs/attribution";
 import {
   cap,
   cleanTags,
@@ -135,13 +136,7 @@ export function parseJobicyPage(payload: unknown): FetchedPage {
 
 export const jobicy: JobSourceAdapter = {
   source: "JOBICY",
-  attribution: {
-    name: "Jobicy",
-    url: "https://jobicy.com",
-    requiresFollowedLink: true,
-    applyMustUseSourceUrl: true,
-    notice: "Listing from Jobicy",
-  },
+  attribution: ATTRIBUTIONS.JOBICY,
   minIntervalMs: 3 * 60 * 60 * 1_000,
   maxPages: 2,
   // The feed itself only exposes roughly the last week; keeping its postings

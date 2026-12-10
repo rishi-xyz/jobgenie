@@ -1,4 +1,5 @@
 import type { JobSource } from "@/generated/prisma/enums";
+import type { Attribution } from "@/server/jobs/attribution";
 import type { NormalizedJob } from "@/server/jobs/normalize";
 
 /**
@@ -29,18 +30,7 @@ export type FetchedPage = {
   nextCursor: string | null;
 };
 
-export type Attribution = {
-  /** Display name, as the source asks to be credited. */
-  name: string;
-  /** Where the credit link points. */
-  url: string;
-  /** True when the terms require a followed link, not `rel="nofollow"`. */
-  requiresFollowedLink: boolean;
-  /** True when apply buttons must go to the feed's own URL for the posting. */
-  applyMustUseSourceUrl: boolean;
-  /** The sentence to render beside a job card. */
-  notice: string;
-};
+export type { Attribution };
 
 export type JobSourceAdapter = {
   source: JobSource;

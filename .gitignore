@@ -44,3 +44,7 @@ next-env.d.ts
 
 # Prisma 7 generates the client into the source tree; it is a build artifact.
 src/generated/
+
+# Playwright
+test-results/
+playwright-report/

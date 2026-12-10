@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ATTRIBUTIONS } from "@/server/jobs/attribution";
 import {
   cap,
   cleanTags,
@@ -100,13 +101,7 @@ export function parseArbeitnowPage(payload: unknown): FetchedPage {
 
 export const arbeitnow: JobSourceAdapter = {
   source: "ARBEITNOW",
-  attribution: {
-    name: "Arbeitnow",
-    url: "https://www.arbeitnow.com",
-    requiresFollowedLink: false,
-    applyMustUseSourceUrl: false,
-    notice: "Listing from Arbeitnow",
-  },
+  attribution: ATTRIBUTIONS.ARBEITNOW,
   // "Please do not abuse": the feed is refreshed hourly, so hourly is enough.
   minIntervalMs: 60 * 60 * 1_000,
   // 300 jobs a page; two pages is a healthy run without hammering a free API.

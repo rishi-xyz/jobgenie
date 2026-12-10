@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ATTRIBUTIONS } from "@/server/jobs/attribution";
 import {
   cap,
   cleanTags,
@@ -108,13 +109,7 @@ export function parseRemotivePage(payload: unknown): FetchedPage {
 
 export const remotive: JobSourceAdapter = {
   source: "REMOTIVE",
-  attribution: {
-    name: "Remotive",
-    url: "https://remotive.com",
-    requiresFollowedLink: true,
-    applyMustUseSourceUrl: true,
-    notice: "Listing from Remotive",
-  },
+  attribution: ATTRIBUTIONS.REMOTIVE,
   // Their own advice: at most four calls a day.
   minIntervalMs: 6 * 60 * 60 * 1_000,
   maxPages: 1,
