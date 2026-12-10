@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Monitor, Save } from "lucide-react";
+import { Loader2, MessageSquareQuote, Save } from "lucide-react";
 import { toast } from "sonner";
 import MDEditor from "@uiw/react-md-editor";
 
@@ -13,12 +14,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { saveResume } from "@/actions/resume";
+import { AtsPanel } from "@/components/resume/ats-panel";
+import { DownloadPdfButton } from "@/components/resume/download-pdf-button";
+import { VersionHistory } from "@/components/resume/version-history";
+import { auditResume } from "@/server/resume/ats";
 import { EntryForm } from "./entry-form";
 import useFetch from "@/hooks/use-fetch";
 import { entriesToMarkdown, EntryProps } from "@/lib/helper";
 import { resumeSchema } from "@/lib/schema";
-import { jsPDF } from "jspdf";
-import html2canvas from "html2canvas";
 import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -36,14 +39,33 @@ interface User {
 }
 
 export default function ResumeBuilder({
+  resumeId,
+  resumeTitle,
   initialContent,
   user,
 }: {
+  resumeId: string;
+  resumeTitle: string;
   initialContent: string;
   user: User;
 }) {
-  const [activeTab, setActiveTab] = useState("edit");
+  const [activeTab, setActiveTab] = useState(initialContent.trim() ? "markdown" : "form");
   const [previewContent, setPreviewContent] = useState(initialContent);
+
+  /**
+   * Which half owns the text.
+   *
+   * The form rebuilds the whole document from its fields, so while it is in
+   * charge it overwrites anything typed in the markdown editor. A resume that
+   * already has content therefore opens in markdown mode — because the fields
+   * start empty, and the previous version of this component ran that
+   * regeneration on mount: opening a saved resume and pressing Save replaced
+   * it with a document containing nothing but the user's name. That is also
+   * the only way to work on a resume written anywhere else.
+   */
+  const [source, setSource] = useState<"form" | "markdown">(
+    initialContent.trim() ? "markdown" : "form",
+  );
 
   const { register, handleSubmit, watch, setValue } = useForm<
     ResumeFormData,
@@ -138,14 +160,16 @@ export default function ResumeBuilder({
   );
 
   useEffect(() => {
-    const content = getCombinedContent();
-    setPreviewContent(content);
-  }, [getCombinedContent, watchedFields]);
+    if (source !== "form") return;
+    setPreviewContent(getCombinedContent());
+  }, [getCombinedContent, watchedFields, source]);
 
   const onSubmit = async () => {
     try {
-      const content = getCombinedContent();
-      await saveResumeFn(content);
+      // Whatever is in the preview, which is the form's output in form mode and
+      // the user's own text in markdown mode.
+      const content = source === "form" ? getCombinedContent() : previewContent;
+      await saveResumeFn(content, resumeId);
       toast.success("Resume saved successfully!");
     } catch (error) {
       if (error instanceof Error) {
@@ -156,36 +180,34 @@ export default function ResumeBuilder({
     }
   };
 
-  const generatePDF = async () => {
-    const element = document.getElementById("resume-preview");
-    if (!element) return;
-
-    try {
-      const canvas = await html2canvas(element);
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF();
-      const imgWidth = 210;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight);
-      pdf.save("resume.pdf");
-    } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message || "Failed to generate PDF");
-      } else {
-        toast.error("Failed to generate PDF");
-      }
-    }
-  };
+  /**
+   * The same audit the teardown page scores, run on every keystroke's worth of
+   * markdown. Free, deterministic and client-side, so the number next to the
+   * editor is the number the next page will show.
+   */
+  const audit = useMemo(() => auditResume(previewContent), [previewContent]);
 
   return (
     <div className="container mx-auto py-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="gradient-title text-3xl font-bold">Resume Builder</h1>
-        <div className="flex gap-2">
-          <Button onClick={generatePDF} variant="outline">
-            <Monitor className="mr-2 h-4 w-4" />
-            Download PDF
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{resumeTitle}</h1>
+          <p className="text-muted-foreground text-sm">
+            <Link href="/resume" className="hover:underline">
+              All resumes
+            </Link>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <VersionHistory resumeId={resumeId} />
+          <Button variant="outline" asChild>
+            <Link href={`/resume/${resumeId}/roast`}>
+              <MessageSquareQuote className="mr-2 h-4 w-4" />
+              Score it
+            </Link>
           </Button>
+          {/* A real text PDF now: the old button exported a screenshot. */}
+          <DownloadPdfButton content={previewContent} name={user.name} title={resumeTitle} />
           <Button onClick={handleSubmit(onSubmit)} disabled={saving}>
             {saving ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -197,12 +219,21 @@ export default function ResumeBuilder({
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) => {
+          setActiveTab(tab);
+          // Switching to a tab that edits hands ownership to it, so the two
+          // never fight over the document.
+          if (tab === "form" || tab === "markdown") setSource(tab);
+        }}
+      >
         <TabsList>
-          <TabsTrigger value="edit">Edit</TabsTrigger>
+          <TabsTrigger value="form">Build</TabsTrigger>
+          <TabsTrigger value="markdown">Markdown</TabsTrigger>
           <TabsTrigger value="preview">Preview</TabsTrigger>
         </TabsList>
-        <TabsContent value="edit">
+        <TabsContent value="form">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <Card>
               <CardHeader>
@@ -267,7 +298,24 @@ export default function ResumeBuilder({
             />
           </form>
         </TabsContent>
-        <TabsContent value="preview">
+        <TabsContent value="markdown" className="space-y-4">
+          {source === "form" ? (
+            <p className="text-muted-foreground text-sm">
+              The builder is rebuilding this document from its fields. Edit here and it becomes
+              yours to keep.
+            </p>
+          ) : null}
+          <div data-color-mode="light">
+            <MDEditor
+              value={previewContent}
+              onChange={(value) => setPreviewContent(value ?? "")}
+              height={640}
+              preview="edit"
+            />
+          </div>
+        </TabsContent>
+        <TabsContent value="preview" className="space-y-4">
+          <AtsPanel audit={audit} compact />
           <Card>
             <CardContent className="p-6">
               <div id="resume-preview" className="prose max-w-none">
