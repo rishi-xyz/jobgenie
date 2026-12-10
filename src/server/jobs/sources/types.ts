@@ -52,10 +52,17 @@ export type JobSourceAdapter = {
   fetchPage(input: { cursor: string | null; signal?: AbortSignal }): Promise<FetchedPage>;
 };
 
-/** Shared fetch: a timeout, a self-identifying agent, and typed failure. */
+/**
+ * Shared fetch: a timeout, a self-identifying agent, and typed failure.
+ *
+ * `source` is a plain string rather than the `JobSource` enum because the
+ * learning sources (dev.to, Hacker News) need exactly this behaviour and are
+ * not job boards. Every job adapter still passes an enum value, which is a
+ * string.
+ */
 export class FeedError extends Error {
   constructor(
-    readonly source: JobSource,
+    readonly source: string,
     message: string,
     options?: { cause?: unknown },
   ) {
@@ -67,7 +74,7 @@ export class FeedError extends Error {
 const FETCH_TIMEOUT_MS = 30_000;
 
 export async function fetchJson(
-  source: JobSource,
+  source: string,
   url: string,
   signal?: AbortSignal,
 ): Promise<unknown> {

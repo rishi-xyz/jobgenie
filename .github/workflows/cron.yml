@@ -38,6 +38,7 @@ on:
           - embeddings:repair
           - matches:compute
           - insights:refresh
+          - digest:build
 
 concurrency:
   # A long backfill must not be started again on top of itself.
@@ -58,7 +59,7 @@ jobs:
           case "${DISPATCHED:-$CRON}" in
             "0 */3 * * *")  tasks="jobs:ingest" ;;
             "30 */4 * * *") tasks="embeddings:backfill matches:compute" ;;
-            "15 3 * * *")   tasks="embeddings:repair insights:refresh jobs:prune" ;;
+            "15 3 * * *")   tasks="embeddings:repair insights:refresh jobs:prune digest:build" ;;
             *)              tasks="${DISPATCHED}" ;;
           esac
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"

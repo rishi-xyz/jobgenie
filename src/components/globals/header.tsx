@@ -6,6 +6,7 @@ import {
   FileText,
   GraduationCap,
   LayoutDashboard,
+  Lightbulb,
   PenBox,
   Settings,
   StarsIcon,
@@ -97,6 +98,12 @@ export default async function Header() {
                 <Link href="/interview" className="flex items-center gap-2">
                   <GraduationCap className="h-4 w-4" aria-hidden="true" />
                   Interview Prep
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/learn" className="flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                  Learn
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>

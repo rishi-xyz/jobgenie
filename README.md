@@ -101,7 +101,7 @@ yarn start
 ## Scheduled tasks
 
 Background work that used to happen on the request path — and some that never
-happened at all — runs as five named tasks:
+happened at all — runs as seven named tasks:
 
 | Task                  | What it does                                                    |
 | --------------------- | --------------------------------------------------------------- |
@@ -111,6 +111,7 @@ happened at all — runs as five named tasks:
 | `embeddings:repair`   | Re-embeds chunks left without a vector by a partial failure     |
 | `matches:compute`     | Scores every onboarded profile against recent postings          |
 | `insights:refresh`    | Regenerates industry insights whose week has elapsed            |
+| `digest:build`        | Collects recent, well-read stories per industry in use          |
 
 Run one locally:
 

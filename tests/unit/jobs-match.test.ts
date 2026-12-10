@@ -321,3 +321,27 @@ describe("scoreJob", () => {
     expect(total).toBeCloseTo(1, 10);
   });
 });
+
+describe("job functions are not skills", () => {
+  it("drops the industry labels Jobicy sends in the tags array", () => {
+    /**
+     * Jobicy's `jobIndustry` lands in the same array as the tech tags, so
+     * "Software Engineering" and "Sales" arrive beside "Kubernetes". As a
+     * skill overlap they are worthless — every engineering posting matches
+     * "software engineering" — and the learning plan, which reads the same
+     * tags, offered a backend engineer two articles on sales.
+     */
+    const skills = jobSkills({
+      tags: [
+        "Software Engineering",
+        "Sales",
+        "Any",
+        "Midweight",
+        "Kubernetes",
+        "Go",
+      ],
+    });
+
+    expect(skills).toEqual(["Kubernetes", "Go"]);
+  });
+});

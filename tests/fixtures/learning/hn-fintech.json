@@ -1,0 +1,27 @@
+{
+  "nbHits": 1,
+  "hitsPerPage": 5,
+  "page": 0,
+  "nbPages": 1,
+  "query": "fintech",
+  "params": "query=fintech&tags=story&hitsPerPage=5&numericFilters=created_at_i%3E1794294751%2Cpoints%3E10&advancedSyntax=true&analyticsTags=backend",
+  "hits": [
+    {
+      "_tags": [
+        "story",
+        "author_dzikimarian",
+        "story_50796130",
+        "ask_hn"
+      ],
+      "author": "dzikimarian",
+      "created_at": "2026-12-07T15:10:53Z",
+      "created_at_i": 1796656253,
+      "num_comments": 27,
+      "objectID": "50796130",
+      "points": 19,
+      "story_id": 50796130,
+      "story_text": "I&#x27;m involved in fintech. A ton of companies makes marketing stunts in line of: &quot;Our agent fully autonomously bought flip-flops on Amazon!&quot;. Mastercard designs &quot;Agent Pay&quot; [1], which is fundamentally signed json passed with authorization to confirm agent transacted within limits assigned by user, while acting on it&#x27;s own. Google and OpenAI tried with their protocols (A",
+      "title": "Ask HN: Is there a real need for agentic transactions?"
+    }
+  ]
+}

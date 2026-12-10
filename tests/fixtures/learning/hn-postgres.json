@@ -1,0 +1,77 @@
+{
+  "nbHits": 22,
+  "hitsPerPage": 5,
+  "page": 0,
+  "nbPages": 5,
+  "query": "postgres",
+  "params": "query=postgres&tags=story&hitsPerPage=5&numericFilters=created_at_i%3E1794294751%2Cpoints%3E10&advancedSyntax=true&analyticsTags=backend",
+  "hits": [
+    {
+      "_tags": [
+        "story",
+        "author_pavelevst",
+        "story_50803342",
+        "show_hn"
+      ],
+      "author": "pavelevst",
+      "created_at": "2026-12-08T01:55:52Z",
+      "created_at_i": 1796694952,
+      "num_comments": 21,
+      "objectID": "50803342",
+      "points": 82,
+      "story_id": 50803342,
+      "title": "Show HN: Postbird \u2013 Lightweight Postgres GUI for Mac, Linux and Windows",
+      "url": "https://postbirdapp.com/"
+    },
+    {
+      "_tags": [
+        "story",
+        "author_phil70i",
+        "story_50795469",
+        "show_hn"
+      ],
+      "author": "phil70i",
+      "created_at": "2026-12-07T14:14:01Z",
+      "created_at_i": 1796652841,
+      "num_comments": 18,
+      "objectID": "50795469",
+      "points": 32,
+      "story_id": 50795469,
+      "story_text": "Hi HN,<p>I&#x27;ve made $8,300 in bank bonuses by opening checking and savings accounts. I built Free Bank Money (<a href=\"https:&#x2F;&#x2F;freebankmoney.com\" rel=\"nofollow\">https:&#x2F;&#x2F;freebankmoney.com</a>) because I was tired of sites that rank offers by affiliate payout, showing me promotions I wasn&#x27;t actually eligible for, and keeping track of everything in a spreadsheet.<p>It is ",
+      "title": "Show HN: Free Bank Money \u2013 how I earned $8300 opening US bank accounts",
+      "url": "https://freebankmoney.com/"
+    },
+    {
+      "_tags": [
+        "story",
+        "author_thunderbong",
+        "story_50765047"
+      ],
+      "author": "thunderbong",
+      "created_at": "2026-12-04T18:46:23Z",
+      "created_at_i": 1796409983,
+      "num_comments": 3,
+      "objectID": "50765047",
+      "points": 11,
+      "story_id": 50765047,
+      "title": "Pgeye: The always-on Postgres dashboard you've always wanted",
+      "url": "https://github.com/tktech/pgeye"
+    },
+    {
+      "_tags": [
+        "story",
+        "author_metfan",
+        "story_50743840"
+      ],
+      "author": "metfan",
+      "created_at": "2026-12-03T10:59:21Z",
+      "created_at_i": 1796295561,
+      "num_comments": 48,
+      "objectID": "50743840",
+      "points": 46,
+      "story_id": 50743840,
+      "title": "Handling dates and times in SQL queries with PostgreSQL",
+      "url": "https://www.mon-code.net/post/186/handling-dates-and-times-in-sql-queries-with-postgresql"
+    }
+  ]
+}

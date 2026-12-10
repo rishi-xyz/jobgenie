@@ -5,6 +5,7 @@ import { computeAllMatches } from "@/server/jobs/compute";
 import { ingestJobs, pruneStaleJobs } from "@/server/jobs/ingest";
 import { backfill, repairMissingEmbeddings } from "@/server/rag/indexer";
 import { refreshStaleInsights } from "@/server/insights/refresh";
+import { buildDigestsForActiveIndustries } from "@/server/learning/digest";
 
 /**
  * The scheduled work, as a registry.
@@ -17,8 +18,8 @@ import { refreshStaleInsights } from "@/server/insights/refresh";
  *
  * **A task is registered only when it is implemented.** A task that answers
  * "not implemented" is worse than a 404: the scheduler reports success, the
- * dashboard shows a green run, and nothing happened. `digest:build` arrives
- * with the feature it belongs to (5.6).
+ * dashboard shows a green run, and nothing happened. `digest:build` arrived
+ * with the feature it belongs to, in 5.6.
  *
  * **Every task is bounded and idempotent.** Each one can be killed halfway and
  * run again — the schedule is at-least-once, not exactly-once, and a retry
@@ -35,7 +36,8 @@ export type CronTaskName =
   | "embeddings:backfill"
   | "embeddings:repair"
   | "matches:compute"
-  | "insights:refresh";
+  | "insights:refresh"
+  | "digest:build";
 
 export type CronTask = {
   name: CronTaskName;
@@ -129,6 +131,31 @@ export const CRON_TASKS: Record<CronTaskName, CronTask> = {
     maxDurationMs: 5 * 60_000,
     async run({ signal }) {
       return { ...(await refreshStaleInsights({ signal })) };
+    },
+  },
+
+  "digest:build": {
+    name: "digest:build",
+    description:
+      "Fetch recent, well-read stories per industry that has a user in it, then drop stale ones.",
+    /**
+     * A handful of queries per industry, one HTTP call each, for every
+     * industry someone here works in. Budgeted generously because the news
+     * being a day late is harmless, while a half-written digest is a page with
+     * holes in it.
+     */
+    maxDurationMs: 3 * 60_000,
+    async run({ signal }) {
+      const { results, pruned } = await buildDigestsForActiveIndustries({ signal });
+      return {
+        pruned,
+        industries: results.map((result) => ({
+          industry: result.industrySlug,
+          fetched: result.fetched,
+          stored: result.stored,
+          ...(result.errors.length ? { errors: result.errors } : {}),
+        })),
+      };
     },
   },
 };

@@ -42,7 +42,8 @@
     "cron:embeddings:backfill": "bun --conditions=react-server scripts/cron.ts embeddings:backfill",
     "cron:embeddings:repair": "bun --conditions=react-server scripts/cron.ts embeddings:repair",
     "cron:insights:refresh": "bun --conditions=react-server scripts/cron.ts insights:refresh",
-    "cron:matches:compute": "bun --conditions=react-server scripts/cron.ts matches:compute"
+    "cron:matches:compute": "bun --conditions=react-server scripts/cron.ts matches:compute",
+    "cron:digest:build": "bun --conditions=react-server scripts/cron.ts digest:build"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.100",

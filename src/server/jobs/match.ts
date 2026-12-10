@@ -176,6 +176,28 @@ const NON_SKILL_TAGS = new Set([
   "befristet",
   "homeoffice",
   "home office",
+  /**
+   * Job functions, not skills.
+   *
+   * Jobicy's feed puts `jobIndustry` into the same array as the tech tags, so
+   * "Software Engineering" and "Sales" arrive alongside "Kubernetes" and are
+   * indistinguishable by shape. As a skill overlap they are worthless — every
+   * engineering posting matches "software engineering" — and as something to
+   * learn they are nonsense, which is how they were found: the first live run
+   * of the learning plan offered a backend engineer two articles on sales.
+   */
+  "any",
+  "sales",
+  "marketing",
+  "software engineering",
+  "business development",
+  "technical support",
+  "customer support",
+  "customer success",
+  "recruiting",
+  "operations",
+  "midweight",
+  "qa",
 ]);
 
 export function normaliseSkill(skill: string): string {

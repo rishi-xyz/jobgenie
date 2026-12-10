@@ -57,6 +57,7 @@ describe("the registry", () => {
       "embeddings:repair",
       "matches:compute",
       "insights:refresh",
+      "digest:build",
     ]);
   });
 
@@ -74,7 +75,8 @@ describe("the registry", () => {
 
   it("recognises only the names it registered", () => {
     expect(isCronTaskName("jobs:ingest")).toBe(true);
-    expect(isCronTaskName("digest:build")).toBe(false);
+    expect(isCronTaskName("digest:build")).toBe(true);
+    expect(isCronTaskName("chat:summarise")).toBe(false);
     // The registry is a plain object, so a prototype key must not pass.
     expect(isCronTaskName("toString")).toBe(false);
     expect(isCronTaskName("__proto__")).toBe(false);

@@ -1,0 +1,207 @@
+[
+  {
+    "type_of": "article",
+    "id": 5139375,
+    "title": "I Provisioned My Keycloak Infrastructure With Terraform. Here\u2019s What I\u2019d Automate",
+    "description": "Keycloak Terraform automation gives teams a way to manage identity infrastructure through...",
+    "readable_publish_date": "Dec 2",
+    "slug": "i-provisioned-my-keycloak-infrastructure-with-terraform-heres-what-id-automate-57oa",
+    "path": "/hadil/i-provisioned-my-keycloak-infrastructure-with-terraform-heres-what-id-automate-57oa",
+    "url": "https://dev.to/hadil/i-provisioned-my-keycloak-infrastructure-with-terraform-heres-what-id-automate-57oa",
+    "comments_count": 10,
+    "public_reactions_count": 109,
+    "positive_reactions_count": 109,
+    "canonical_url": "https://dev.to/hadil/i-provisioned-my-keycloak-infrastructure-with-terraform-heres-what-id-automate-57oa",
+    "published_at": "2026-12-02T09:34:26Z",
+    "reading_time_minutes": 13,
+    "tag_list": [
+      "keycloak",
+      "terraform",
+      "automation",
+      "security"
+    ],
+    "tags": "keycloak, terraform, automation, security",
+    "user": {
+      "name": "Hadil Ben Abdallah",
+      "username": "hadil",
+      "twitter_username": "hadilbnabdallah",
+      "github_username": "Hadil-Ben-Abdallah",
+      "user_id": 1209000,
+      "website_url": "https://www.linkedin.com/in/hadil-ben-abdallah/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1209000%2Fb29d37d8-2efe-4391-9796-a6f8a483f1bd.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1209000%2Fb29d37d8-2efe-4391-9796-a6f8a483f1bd.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5164871,
+    "title": "Day 99: One Link Short and a Header I Did Not Send",
+    "description": "Day 99 of DevOps, Day 49 of Azure. Both tasks gave me a reading that is correct and means less than...",
+    "readable_publish_date": "Dec 4",
+    "slug": "day-99-one-link-short-and-a-header-i-did-not-send-3m4k",
+    "path": "/ndcodes/day-99-one-link-short-and-a-header-i-did-not-send-3m4k",
+    "url": "https://dev.to/ndcodes/day-99-one-link-short-and-a-header-i-did-not-send-3m4k",
+    "comments_count": 17,
+    "public_reactions_count": 28,
+    "positive_reactions_count": 28,
+    "canonical_url": "https://dev.to/ndcodes/day-99-one-link-short-and-a-header-i-did-not-send-3m4k",
+    "published_at": "2026-12-04T18:00:00Z",
+    "reading_time_minutes": 7,
+    "tag_list": [
+      "devops",
+      "terraform",
+      "azure",
+      "aws"
+    ],
+    "tags": "devops, terraform, azure, aws",
+    "user": {
+      "name": "Nnamdi Felix Ibe",
+      "username": "ndcodes",
+      "twitter_username": null,
+      "github_username": "ND-codes",
+      "user_id": 3994627,
+      "website_url": "https://www.linkedin.com/in/nnamdi-ibe/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5164931,
+    "title": "Day 100: An Alarm With No Subscriber and App Gateway Built in Seconds",
+    "description": "Day 100 of DevOps, Day 50 of Azure. The last ones, and the two halves, say opposite things about the...",
+    "readable_publish_date": "Dec 5",
+    "slug": "day-100-an-alarm-with-no-subscriber-and-app-gateway-built-in-seconds-4g6i",
+    "path": "/ndcodes/day-100-an-alarm-with-no-subscriber-and-app-gateway-built-in-seconds-4g6i",
+    "url": "https://dev.to/ndcodes/day-100-an-alarm-with-no-subscriber-and-app-gateway-built-in-seconds-4g6i",
+    "comments_count": 29,
+    "public_reactions_count": 46,
+    "positive_reactions_count": 46,
+    "canonical_url": "https://dev.to/ndcodes/day-100-an-alarm-with-no-subscriber-and-app-gateway-built-in-seconds-4g6i",
+    "published_at": "2026-12-05T10:00:00Z",
+    "reading_time_minutes": 7,
+    "tag_list": [
+      "devops",
+      "terraform",
+      "azure",
+      "aws"
+    ],
+    "tags": "devops, terraform, azure, aws",
+    "user": {
+      "name": "Nnamdi Felix Ibe",
+      "username": "ndcodes",
+      "twitter_username": null,
+      "github_username": "ND-codes",
+      "user_id": 3994627,
+      "website_url": "https://www.linkedin.com/in/nnamdi-ibe/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5141319,
+    "title": "I planted 7 bugs in my Terraform for local LLMs to find. The best find was one I didn't plant.",
+    "description": "The most useful thing a model found in my Terraform was a bug I had not planted. The host role of my...",
+    "readable_publish_date": "Nov 28",
+    "slug": "i-planted-7-bugs-in-my-terraform-for-local-llms-to-find-the-best-find-was-one-i-didnt-plant-4hdk",
+    "path": "/aws-builders/i-planted-7-bugs-in-my-terraform-for-local-llms-to-find-the-best-find-was-one-i-didnt-plant-4hdk",
+    "url": "https://dev.to/aws-builders/i-planted-7-bugs-in-my-terraform-for-local-llms-to-find-the-best-find-was-one-i-didnt-plant-4hdk",
+    "comments_count": 2,
+    "public_reactions_count": 7,
+    "positive_reactions_count": 7,
+    "canonical_url": "https://ctaverna.github.io/local-terraform-reviewer/",
+    "published_at": "2026-11-28T21:46:57Z",
+    "reading_time_minutes": 16,
+    "tag_list": [
+      "aws",
+      "terraform",
+      "llm",
+      "security"
+    ],
+    "tags": "aws, terraform, llm, security",
+    "user": {
+      "name": "Claudio Taverna",
+      "username": "ctaverna",
+      "twitter_username": null,
+      "github_username": "ctaverna",
+      "user_id": 1077550,
+      "website_url": "https://ctaverna.github.io/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1077550%2F6b0944db-15fe-481b-ac8a-7030caca03e5.jpg",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1077550%2F6b0944db-15fe-481b-ac8a-7030caca03e5.jpg"
+    },
+    "organization": {
+      "name": "AWS Community Builders ",
+      "username": "aws-builders",
+      "slug": "aws-builders",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F2794%2F88da75b6-aadd-4ea1-8083-ae2dfca8be94.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F2794%2F88da75b6-aadd-4ea1-8083-ae2dfca8be94.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5130176,
+    "title": "Day 96: A Private Key in the State File and a 409 That Meant Something Else",
+    "description": "Day 96 of DevOps, Day 46 of Azure. Both tasks ended with a credential somewhere nobody chose to put...",
+    "readable_publish_date": "Nov 30",
+    "slug": "day-96-a-private-key-in-the-state-file-and-a-409-that-meant-something-else-1dcd",
+    "path": "/ndcodes/day-96-a-private-key-in-the-state-file-and-a-409-that-meant-something-else-1dcd",
+    "url": "https://dev.to/ndcodes/day-96-a-private-key-in-the-state-file-and-a-409-that-meant-something-else-1dcd",
+    "comments_count": 9,
+    "public_reactions_count": 22,
+    "positive_reactions_count": 22,
+    "canonical_url": "https://dev.to/ndcodes/day-96-a-private-key-in-the-state-file-and-a-409-that-meant-something-else-1dcd",
+    "published_at": "2026-11-30T18:00:00Z",
+    "reading_time_minutes": 7,
+    "tag_list": [
+      "devops",
+      "terraform",
+      "azure",
+      "aws"
+    ],
+    "tags": "devops, terraform, azure, aws",
+    "user": {
+      "name": "Nnamdi Felix Ibe",
+      "username": "ndcodes",
+      "twitter_username": null,
+      "github_username": "ND-codes",
+      "user_id": 3994627,
+      "website_url": "https://www.linkedin.com/in/nnamdi-ibe/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5130114,
+    "title": "Day 94: A State File Is Not the Cloud and an Empty String That Deleted Something",
+    "description": "Day 94 of DevOps, Day 44 of Azure. First Terraform task in the series, which closes the Ansible block...",
+    "readable_publish_date": "Nov 28",
+    "slug": "day-94-a-state-file-is-not-the-cloud-and-an-empty-string-that-deleted-something-hia",
+    "path": "/ndcodes/day-94-a-state-file-is-not-the-cloud-and-an-empty-string-that-deleted-something-hia",
+    "url": "https://dev.to/ndcodes/day-94-a-state-file-is-not-the-cloud-and-an-empty-string-that-deleted-something-hia",
+    "comments_count": 24,
+    "public_reactions_count": 21,
+    "positive_reactions_count": 21,
+    "canonical_url": "https://dev.to/ndcodes/day-94-a-state-file-is-not-the-cloud-and-an-empty-string-that-deleted-something-hia",
+    "published_at": "2026-11-28T09:00:00Z",
+    "reading_time_minutes": 7,
+    "tag_list": [
+      "devops",
+      "terraform",
+      "azure",
+      "aws"
+    ],
+    "tags": "devops, terraform, azure, aws",
+    "user": {
+      "name": "Nnamdi Felix Ibe",
+      "username": "ndcodes",
+      "twitter_username": null,
+      "github_username": "ND-codes",
+      "user_id": 3994627,
+      "website_url": "https://www.linkedin.com/in/nnamdi-ibe/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3994627%2F3c1e9fc3-98cd-45c4-9e34-3ef72ece6604.jpg"
+    }
+  }
+]

@@ -1,0 +1,76 @@
+{
+  "nbHits": 4,
+  "hitsPerPage": 5,
+  "page": 0,
+  "nbPages": 1,
+  "query": "kubernetes",
+  "params": "query=kubernetes&tags=story&hitsPerPage=5&numericFilters=created_at_i%3E1794294751%2Cpoints%3E10&advancedSyntax=true&analyticsTags=backend",
+  "hits": [
+    {
+      "_tags": [
+        "story",
+        "author_abelanger",
+        "story_50716402"
+      ],
+      "author": "abelanger",
+      "created_at": "2026-12-01T15:45:45Z",
+      "created_at_i": 1796139945,
+      "num_comments": 1,
+      "objectID": "50716402",
+      "points": 24,
+      "story_id": 50716402,
+      "title": "Investigating Phantom Memory in Kubernetes",
+      "url": "https://hatchet.run/blog/kubernetes-phantom-memory"
+    },
+    {
+      "_tags": [
+        "story",
+        "author_mmcclure",
+        "story_50672521"
+      ],
+      "author": "mmcclure",
+      "created_at": "2026-11-27T23:00:30Z",
+      "created_at_i": 1795820430,
+      "num_comments": 75,
+      "objectID": "50672521",
+      "points": 228,
+      "story_id": 50672521,
+      "title": "Tabernetes: A Kubernetes cluster whose nodes are browser tabs",
+      "url": "https://tabernet.es/"
+    },
+    {
+      "_tags": [
+        "story",
+        "author_abelanger",
+        "story_50629936",
+        "show_hn"
+      ],
+      "author": "abelanger",
+      "created_at": "2026-11-24T15:48:34Z",
+      "created_at_i": 1795535314,
+      "num_comments": 13,
+      "objectID": "50629936",
+      "points": 35,
+      "story_id": 50629936,
+      "story_text": "Hey HN, this is Alexander from Hatchet (<a href=\"https:&#x2F;&#x2F;github.com&#x2F;hatchet-dev&#x2F;hatchet\" rel=\"nofollow\">https:&#x2F;&#x2F;github.com&#x2F;hatchet-dev&#x2F;hatchet</a>). We\u2019re releasing a new open-source project today called Brickie. Brickie lets you run sandboxes in your own cloud account, primarily targeting EKS on AWS.<p>Sandboxes are an incredibly useful primitive for agenti",
+      "title": "Show HN: Brickie \u2013 Deploy sandboxes in your own AWS account",
+      "url": "https://github.com/hatchet-dev/brickie"
+    },
+    {
+      "_tags": [
+        "story",
+        "author_CrankyBear",
+        "story_50523037"
+      ],
+      "author": "CrankyBear",
+      "created_at": "2026-11-16T20:48:53Z",
+      "created_at_i": 1794862133,
+      "num_comments": 9,
+      "objectID": "50523037",
+      "points": 26,
+      "story_id": 50523037,
+      "title": "Kubernetes Is Strengthening Its Position as the AI Platform of Choice",
+      "url": "https://cloudnativenow.com/features/kubernetes-is-strengthening-its-position-as-the-ai-platform-of-choice/"
+    }
+  ]
+}

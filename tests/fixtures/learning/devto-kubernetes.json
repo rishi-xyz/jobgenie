@@ -1,0 +1,221 @@
+[
+  {
+    "type_of": "article",
+    "id": 4808219,
+    "title": "\ud83c\udf1f Demystifying Kubernetes etcd: Inside the Cluster\u2019s Brain & State Store",
+    "description": "A hands-on look at how etcd works, why it uses a flat key-space for hierarchies, and how MVCC...",
+    "readable_publish_date": "Oct 6",
+    "slug": "demystifying-kubernetes-etcd-inside-the-clusters-brain-state-store-4l6k",
+    "path": "/aws-builders/demystifying-kubernetes-etcd-inside-the-clusters-brain-state-store-4l6k",
+    "url": "https://dev.to/aws-builders/demystifying-kubernetes-etcd-inside-the-clusters-brain-state-store-4l6k",
+    "comments_count": 2,
+    "public_reactions_count": 13,
+    "positive_reactions_count": 13,
+    "canonical_url": "https://dev.to/aws-builders/demystifying-kubernetes-etcd-inside-the-clusters-brain-state-store-4l6k",
+    "published_at": "2026-10-06T17:36:18Z",
+    "reading_time_minutes": 5,
+    "tag_list": [
+      "kubernetes",
+      "cloud",
+      "devops",
+      "containers"
+    ],
+    "tags": "kubernetes, cloud, devops, containers",
+    "user": {
+      "name": "Pravesh Sudha",
+      "username": "pravesh_sudha_3c2b0c2b5e0",
+      "twitter_username": "praveshstwt",
+      "github_username": "Pravesh-Sudha",
+      "user_id": 1805492,
+      "website_url": "https://praveshsudha.com",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1805492%2F62f81727-4167-4aa7-9890-40fa2d850525.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1805492%2F62f81727-4167-4aa7-9890-40fa2d850525.png"
+    },
+    "organization": {
+      "name": "AWS Community Builders ",
+      "username": "aws-builders",
+      "slug": "aws-builders",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F2794%2F88da75b6-aadd-4ea1-8083-ae2dfca8be94.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F2794%2F88da75b6-aadd-4ea1-8083-ae2dfca8be94.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 4887099,
+    "title": "Kubernetes 1.35's kubelet refuses to start on a cgroup v1 host by default",
+    "description": "On a cgroup v1 host, Kubernetes 1.35 and 1.37's kubelet crash-looped 82 times in 90 seconds instead of booting; the documented fix stops the crash but needs an undocumented second flag for kubeadm, and quietly breaks Memory QoS.",
+    "readable_publish_date": "Oct 21",
+    "slug": "kubernetes-135s-kubelet-refuses-to-start-on-a-cgroup-v1-host-by-default-4o3h",
+    "path": "/alexgeorgiev17/kubernetes-135s-kubelet-refuses-to-start-on-a-cgroup-v1-host-by-default-4o3h",
+    "url": "https://dev.to/alexgeorgiev17/kubernetes-135s-kubelet-refuses-to-start-on-a-cgroup-v1-host-by-default-4o3h",
+    "comments_count": 4,
+    "public_reactions_count": 16,
+    "positive_reactions_count": 16,
+    "canonical_url": "https://dev.to/alexgeorgiev17/kubernetes-135s-kubelet-refuses-to-start-on-a-cgroup-v1-host-by-default-4o3h",
+    "published_at": "2026-10-21T10:00:00Z",
+    "reading_time_minutes": 7,
+    "tag_list": [
+      "kubernetes",
+      "devops",
+      "containers",
+      "linux"
+    ],
+    "tags": "kubernetes, devops, containers, linux",
+    "user": {
+      "name": "Alex Georgiev",
+      "username": "alexgeorgiev17",
+      "twitter_username": "AlexGeorgiev17",
+      "github_username": "GeorgievAlex",
+      "user_id": 374570,
+      "website_url": "https://alexgeorgiev.net",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F374570%2Ffd187417-a674-43c9-951a-81c6fb965471.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F374570%2Ffd187417-a674-43c9-951a-81c6fb965471.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 4599450,
+    "title": "Nexpath Review: Can an AI Prompt Quality Layer Make AI Coding Safer?",
+    "description": "AI coding tools have made it easy to go from an idea to working code.  You describe what you want,...",
+    "readable_publish_date": "Sep 11",
+    "slug": "nexpath-review-can-an-ai-prompt-quality-layer-make-ai-coding-safer-24",
+    "path": "/hadil/nexpath-review-can-an-ai-prompt-quality-layer-make-ai-coding-safer-24",
+    "url": "https://dev.to/hadil/nexpath-review-can-an-ai-prompt-quality-layer-make-ai-coding-safer-24",
+    "comments_count": 14,
+    "public_reactions_count": 46,
+    "positive_reactions_count": 46,
+    "canonical_url": "https://dev.to/hadil/nexpath-review-can-an-ai-prompt-quality-layer-make-ai-coding-safer-24",
+    "published_at": "2026-09-11T09:26:59Z",
+    "reading_time_minutes": 15,
+    "tag_list": [
+      "ai",
+      "coding",
+      "agents",
+      "kubernetes"
+    ],
+    "tags": "ai, coding, agents, kubernetes",
+    "user": {
+      "name": "Hadil Ben Abdallah",
+      "username": "hadil",
+      "twitter_username": "hadilbnabdallah",
+      "github_username": "Hadil-Ben-Abdallah",
+      "user_id": 1209000,
+      "website_url": "https://www.linkedin.com/in/hadil-ben-abdallah/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1209000%2Fb29d37d8-2efe-4391-9796-a6f8a483f1bd.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F1209000%2Fb29d37d8-2efe-4391-9796-a6f8a483f1bd.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5155176,
+    "title": "vLLM and SGLang on TPU: Production Serving with llm-d 1.0",
+    "description": "Multi-chip parallelism, KV layouts, speculative decoding and disaggregated KV transfer with...",
+    "readable_publish_date": "Dec 1",
+    "slug": "vllm-and-sglang-on-tpu-production-serving-with-llm-d-10-57li",
+    "path": "/gde/vllm-and-sglang-on-tpu-production-serving-with-llm-d-10-57li",
+    "url": "https://dev.to/gde/vllm-and-sglang-on-tpu-production-serving-with-llm-d-10-57li",
+    "comments_count": 1,
+    "public_reactions_count": 23,
+    "positive_reactions_count": 23,
+    "canonical_url": "https://dev.to/gde/vllm-and-sglang-on-tpu-production-serving-with-llm-d-10-57li",
+    "published_at": "2026-12-01T00:28:25Z",
+    "reading_time_minutes": 29,
+    "tag_list": [
+      "tpu",
+      "vllm",
+      "llm",
+      "kubernetes"
+    ],
+    "tags": "tpu, vllm, llm, kubernetes",
+    "user": {
+      "name": "Omotayo Aina",
+      "username": "ainaomotayo",
+      "twitter_username": null,
+      "github_username": null,
+      "user_id": 3703201,
+      "website_url": "https://ainaomotayo.com",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3703201%2F5d516237-23a9-4025-8857-83ea035c897b.jpg",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3703201%2F5d516237-23a9-4025-8857-83ea035c897b.jpg"
+    },
+    "organization": {
+      "name": "Google Developer Experts",
+      "username": "gde",
+      "slug": "gde",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F11939%2Fe3080d5b-ecde-42a8-b089-bafecc31fa97.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F11939%2Fe3080d5b-ecde-42a8-b089-bafecc31fa97.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5025923,
+    "title": "AWS Extended Support: what it costs and how to find everything you're about to pay for",
+    "description": "Disclosure: I build Expiry Radar, a tool that tracks dates like these. Nothing below needs it: the...",
+    "readable_publish_date": "Nov 12",
+    "slug": "aws-extended-support-what-it-costs-and-how-to-find-everything-youre-about-to-pay-for-6i",
+    "path": "/expiryradar/aws-extended-support-what-it-costs-and-how-to-find-everything-youre-about-to-pay-for-6i",
+    "url": "https://dev.to/expiryradar/aws-extended-support-what-it-costs-and-how-to-find-everything-youre-about-to-pay-for-6i",
+    "comments_count": 4,
+    "public_reactions_count": 6,
+    "positive_reactions_count": 6,
+    "canonical_url": "https://dev.to/expiryradar/aws-extended-support-what-it-costs-and-how-to-find-everything-youre-about-to-pay-for-6i",
+    "published_at": "2026-11-12T22:39:21Z",
+    "reading_time_minutes": 9,
+    "tag_list": [
+      "aws",
+      "kubernetes",
+      "devops",
+      "postgres"
+    ],
+    "tags": "aws, kubernetes, devops, postgres",
+    "user": {
+      "name": "Alexandr Kalashnikov",
+      "username": "expiryradar",
+      "twitter_username": null,
+      "github_username": null,
+      "user_id": 4241796,
+      "website_url": "https://expiry-radar.com/",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F4241796%2F706facc5-e7ab-4239-aa86-fd5c6b04d09a.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F4241796%2F706facc5-e7ab-4239-aa86-fd5c6b04d09a.png"
+    }
+  },
+  {
+    "type_of": "article",
+    "id": 5202288,
+    "title": "GKE across two regions: two failover layers, each with its own job",
+    "description": "A multi-cluster Gateway for traffic from clients, Istio ambient multi-cluster for traffic between services. Each layer measured on its own, then together with a database failover, a zone loss and a region with no nodes.",
+    "readable_publish_date": "Dec 7",
+    "slug": "gke-across-two-regions-two-failover-layers-each-with-its-own-job-21km",
+    "path": "/gde/gke-across-two-regions-two-failover-layers-each-with-its-own-job-21km",
+    "url": "https://dev.to/gde/gke-across-two-regions-two-failover-layers-each-with-its-own-job-21km",
+    "comments_count": 1,
+    "public_reactions_count": 18,
+    "positive_reactions_count": 18,
+    "canonical_url": "https://dev.to/gde/gke-across-two-regions-two-failover-layers-each-with-its-own-job-21km",
+    "published_at": "2026-12-07T04:53:20Z",
+    "reading_time_minutes": 17,
+    "tag_list": [
+      "googlecloud",
+      "kubernetes",
+      "devops",
+      "architecture"
+    ],
+    "tags": "googlecloud, kubernetes, devops, architecture",
+    "user": {
+      "name": "Miguel Moreno",
+      "username": "migas_moreno",
+      "twitter_username": null,
+      "github_username": null,
+      "user_id": 3728556,
+      "website_url": null,
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3728556%2F38583af4-8c77-43fb-80ed-c75abfbe53fc.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F3728556%2F38583af4-8c77-43fb-80ed-c75abfbe53fc.png"
+    },
+    "organization": {
+      "name": "Google Developer Experts",
+      "username": "gde",
+      "slug": "gde",
+      "profile_image": "https://media2.dev.to/dynamic/image/width=640,height=640,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F11939%2Fe3080d5b-ecde-42a8-b089-bafecc31fa97.png",
+      "profile_image_90": "https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Forganization%2Fprofile_image%2F11939%2Fe3080d5b-ecde-42a8-b089-bafecc31fa97.png"
+    }
+  }
+]
