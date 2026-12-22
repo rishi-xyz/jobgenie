@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { client } from "@/lib/prisma";
@@ -54,6 +54,18 @@ export async function requireUser(callbackPath?: string): Promise<CurrentUser> {
 export async function requireOnboardedUser(callbackPath?: string): Promise<CurrentUser> {
   const user = await requireUser(callbackPath);
   if (!user.profile?.onboardedAt) redirect("/onboarding");
+  return user;
+}
+
+/**
+ * Requires an admin (task 7.2). A signed-in non-admin gets a 404, not a 403:
+ * the admin surface does not confirm that it exists to someone who cannot use
+ * it. `role` is server-owned (`input: false` in src/lib/auth.ts) and is set
+ * only by `bun run admin`.
+ */
+export async function requireAdmin(callbackPath?: string): Promise<CurrentUser> {
+  const user = await requireUser(callbackPath);
+  if (user.role !== "admin") notFound();
   return user;
 }
 

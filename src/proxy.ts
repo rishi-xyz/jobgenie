@@ -25,6 +25,7 @@ const PROTECTED = [
   "/insights",
   "/chat",
   "/settings",
+  "/admin",
 ];
 
 export function proxy(request: NextRequest) {

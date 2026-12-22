@@ -9,6 +9,7 @@ import {
   Lightbulb,
   PenBox,
   Settings,
+  ShieldCheck,
   StarsIcon,
   UserRound,
 } from "lucide-react";
@@ -166,6 +167,14 @@ export default async function Header() {
                     Account settings
                   </Link>
                 </DropdownMenuItem>
+                {user.role === "admin" ? (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin" className="flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      Admin
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuSeparator />
                 {/* Was a <Link href="/sign-out"> to a dedicated page. */}
                 <SignOutMenuItem />

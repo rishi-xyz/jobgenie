@@ -142,6 +142,24 @@ aborts itself at its own budget rather than being cut off mid-write by the
 platform, and a failed run answers 500 so a monitor notices instead of showing a
 green run that quietly did nothing.
 
+## Health and admin
+
+`GET /api/health` is public, for a container healthcheck or an uptime monitor.
+It answers **503 only when the database is unreachable**. A failing or stale job
+feed reports `"status": "degraded"` with a 200, because restarting the web
+process does not fix a third-party feed; alert on the `status` field if you want
+to hear about feeds. It never includes a feed's error text.
+
+`/admin` shows what the health check summarises: each feed's recent runs with
+their errors, AI requests and failures by feature over the last 24 hours, and how
+much of the retrieval index is missing embeddings. Everyone but an admin gets a
+404. The role is granted from the command line, after the user has signed in
+once:
+
+```bash
+bun run admin grant you@example.com   # or: revoke, list
+```
+
 ## Project Structure
 
 ```
