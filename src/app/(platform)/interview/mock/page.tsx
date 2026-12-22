@@ -2,8 +2,14 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Quiz from "@/components/interview/quiz";
+import { requireUser } from "@/server/auth/require-user";
 
-export default function MockInterviewPage() {
+export default async function MockInterviewPage() {
+  // There was no check here at all: anyone past the proxy's cookie-presence
+  // test, a forged cookie included, got the quiz UI. The action refused them,
+  // so nothing leaked, but the page should not render for them either.
+  await requireUser("/interview/mock");
+
   return (
     <div className="container mx-auto space-y-4 py-6">
       <div className="mx-2 flex flex-col space-y-2">
