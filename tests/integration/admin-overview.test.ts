@@ -16,7 +16,9 @@ const NOW = new Date();
 const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000);
 
 async function cleanup() {
-  await client.aiRequestLog.deleteMany({ where: { userId: USER } });
+  // The whole table, not just this user's rows: the counts below are global,
+  // and other suites (e2e) leave rows whose user has since been deleted.
+  await client.aiRequestLog.deleteMany({});
   await client.document.deleteMany({ where: { refId: { startsWith: "admin-overview-" } } });
   await client.ingestionRun.deleteMany({});
   await client.user.deleteMany({ where: { id: USER } });

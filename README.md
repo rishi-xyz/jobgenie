@@ -88,8 +88,16 @@ bun run lint
 bun run format:check
 bun run test             # unit
 bun run test:integration # needs: bun run db:test:up
-bun run test:e2e         # Playwright
+bun run test:e2e         # Playwright; needs: bun run db:test:up
 ```
+
+The end-to-end suite builds and starts the production server itself, with
+nothing from your `.env`: placeholders stand in for the OAuth clients, sessions
+are written straight to the test database instead of going through a provider,
+and the server's outbound HTTP is pointed at a closed port, so no test can reach
+a real AI provider. That last part needs Node 24 or newer (`NODE_USE_ENV_PROXY`),
+and the suite refuses to start on anything older. First run:
+`bunx playwright install --only-shell chromium`.
 
 ## Building for Production
 

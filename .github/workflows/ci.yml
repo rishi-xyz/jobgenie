@@ -84,3 +84,69 @@ jobs:
         run: bun run build
         env:
           SKIP_ENV_VALIDATION: "1"
+
+  # Browser flows against a production build (task 7.1). A separate job so a
+  # slow or flaky browser run never hides a typecheck or unit failure.
+  e2e:
+    name: end-to-end
+    runs-on: ubuntu-latest
+    needs: verify
+
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_USER: jobgenie
+          POSTGRES_PASSWORD: jobgenie
+          POSTGRES_DB: jobgenie_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U jobgenie -d jobgenie_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      E2E_DATABASE_URL: postgresql://jobgenie:jobgenie@localhost:5432/jobgenie_test?schema=public
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Node 24+ is required, not incidental: the suite keeps its server
+      # offline with NODE_USE_ENV_PROXY, which older Node ignores.
+      # Matches the Dockerfile.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.10"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Create required extensions
+        run: |
+          PGPASSWORD=jobgenie psql -h localhost -U jobgenie -d jobgenie_test \
+            -c 'CREATE EXTENSION IF NOT EXISTS vector;' \
+            -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
+
+      - name: Apply migrations
+        run: bunx prisma migrate deploy
+
+      - name: Install the browser
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      # Everything else the server needs is set by playwright.config.ts.
+      - name: End-to-end tests
+        run: bun run test:e2e
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

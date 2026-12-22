@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
  * Quota arithmetic.
  *
  * The database-dependent half (the guarded `UPDATE ... RETURNING` that makes
- * the reservation atomic) is covered by the Playwright flow in task 7.1,
- * because proving the race requires real concurrent transactions. What is
+ * the reservation atomic) is covered by tests/integration/quota.test.ts,
+ * because proving the race requires real concurrent transactions; the
+ * refusal as a user meets it is in tests/e2e/signed-in.spec.ts. What is
  * tested here is the pure arithmetic around it, where an off-by-one silently
  * mis-bills every request.
  */
