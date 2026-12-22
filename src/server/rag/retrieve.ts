@@ -6,7 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { DocumentKind } from "@/generated/prisma/enums";
 import { client } from "@/lib/prisma";
 import { log } from "@/lib/logger";
-import { resolveRerankModel } from "@/server/ai/providers";
+import { resolveEmbeddingModel, resolveRerankModel } from "@/server/ai/providers";
 import { embedQuery, toVectorLiteral } from "@/server/rag/embed";
 
 const logger = log("rag:retrieve");
@@ -113,6 +113,13 @@ const RRF_K = 60;
  */
 const HNSW_EF_SEARCH = 100;
 
+/**
+ * Up to this many distinct terms, a query is a search-box query and every term
+ * must match. Beyond it, any term may, and `ts_rank_cd` sorts by how many do.
+ * See the text leg below.
+ */
+const ALL_TERMS_MAX = 8;
+
 /** Rows the cross-encoder scores. Each one is a model call's worth of text. */
 const RERANK_CANDIDATES = 20;
 
@@ -146,11 +153,7 @@ export async function retrieve(
   const useText = legs.includes("text");
   if (!useVector && !useText) return [];
 
-  // Embedded even when only the text leg runs? No: the query embedding is the
-  // one part of this that costs neurons.
-  const vector = useVector
-    ? await embedQuery(trimmed, { model: options.embeddingModel, signal: options.signal })
-    : null;
+  const vector = useVector ? await queryVector(trimmed, useText, options) : null;
 
   const where = buildFilters(options.filters ?? {});
 
@@ -184,9 +187,21 @@ export async function retrieve(
     `;
 
     /**
-     * `websearch_to_tsquery` rather than `plainto_tsquery`: it understands
-     * quoted phrases and `-exclusions` the way a user expects from a search
-     * box, and it never throws on syntax the way `to_tsquery` does.
+     * Two query shapes, chosen by length.
+     *
+     * Short (a search box): `websearch_to_tsquery`, where every term must
+     * match. It understands quoted phrases and `-exclusions` the way a user
+     * expects, and never throws on syntax the way `to_tsquery` does.
+     *
+     * Long (grounding, which searches with a whole job description): any term
+     * may match. Requiring all of them is right for "rust tokio" and useless for
+     * 300 words, which no chunk contains every one of, so the text leg used to
+     * return nothing for exactly the queries that grounding sends. The terms
+     * are the query's own stemmed, stopword-free lexemes, quoted into a
+     * tsquery literal so that no lexeme is read as operator syntax (the two
+     * characters a quoted lexeme cannot hold are dropped with the lexeme).
+     * Ranking is unchanged: `ts_rank_cd` puts the chunks that match the most
+     * terms, closest together, first.
      */
     const textLeg = !useText
       ? []
@@ -201,7 +216,18 @@ export async function retrieve(
              c."tokenCount"    AS "tokenCount",
              d.meta            AS meta,
              ts_rank_cd(c."searchVector", q.query) AS score
-        FROM websearch_to_tsquery('english', ${trimmed}) AS q(query)
+        FROM (
+          SELECT CASE
+                   WHEN cardinality(tsvector_to_array(to_tsvector('english', ${trimmed}))) <= ${ALL_TERMS_MAX}
+                   THEN websearch_to_tsquery('english', ${trimmed})
+                   ELSE (
+                     SELECT coalesce(string_agg(quote_literal(lexeme), ' | '), '')::tsquery
+                       FROM unnest(tsvector_to_array(to_tsvector('english', ${trimmed}))) AS lexeme
+                      WHERE strpos(lexeme, chr(39)) = 0
+                        AND strpos(lexeme, chr(92)) = 0
+                   )
+                 END
+        ) AS q(query)
         JOIN chunk c ON c."searchVector" @@ q.query
         JOIN document d ON d.id = c."documentId"
        WHERE ${where}
@@ -226,6 +252,39 @@ export async function retrieve(
 
   if (!options.rerank || fused.length < 2) return fused;
   return applyRerank(trimmed, fused, limit, options);
+}
+
+/**
+ * The query's embedding, or null to run on full text alone.
+ *
+ * Hybrid by default, but not hybrid-or-nothing. With no embedding provider
+ * configured, or one that fails for this query, the text leg still has
+ * something to say, and returning it beats the empty grounding the caller
+ * would otherwise get. Only a caller that asked for the vector leg alone (the
+ * quality harness, a diagnosis) gets the error, since text cannot stand in.
+ */
+async function queryVector(
+  query: string,
+  textLegAvailable: boolean,
+  options: RetrievalOptions,
+): Promise<number[] | null> {
+  if (!textLegAvailable) {
+    return embedQuery(query, { model: options.embeddingModel, signal: options.signal });
+  }
+
+  // Not configured: the expected state of a fresh clone, so no warning.
+  if (!(options.embeddingModel ?? resolveEmbeddingModel())) return null;
+
+  try {
+    return await embedQuery(query, { model: options.embeddingModel, signal: options.signal });
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    logger.warn(
+      { err: error instanceof Error ? error.message : "unknown" },
+      "query embedding failed, retrieving on full text alone",
+    );
+    return null;
+  }
 }
 
 /**

@@ -1,6 +1,9 @@
+import { MockEmbeddingModelV4 } from "ai/test";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { client } from "@/lib/prisma";
+import { NoProviderError } from "@/server/ai/errors";
+import { resolveEmbeddingModel } from "@/server/ai/providers";
 import { clearEmbeddingCache } from "@/server/rag/embed";
 import {
   backfill,
@@ -36,12 +39,17 @@ const RESUME_B = "rag-resume-b";
 const LEARNING = "rag-learning-1";
 const INSIGHT = "rag-insight-1";
 const UPDATE = "rag-update-1";
+const TEXT_ONLY = "rag-text-only";
 
 const model = fakeEmbeddingModel();
 
 async function wipe() {
   await client.document.deleteMany({
-    where: { refId: { in: [JOB_RUST, JOB_DJANGO, RESUME_A, RESUME_B, LEARNING, INSIGHT, UPDATE] } },
+    where: {
+      refId: {
+        in: [JOB_RUST, JOB_DJANGO, RESUME_A, RESUME_B, LEARNING, INSIGHT, UPDATE, TEXT_ONLY],
+      },
+    },
   });
   await client.resume.deleteMany({ where: { id: { in: [RESUME_A, RESUME_B] } } });
   await client.job.deleteMany({ where: { id: { in: [JOB_RUST, JOB_DJANGO] } } });
@@ -519,6 +527,30 @@ describe("retrieve", () => {
     expect(result.tokenCount).toBeGreaterThan(0);
   });
 
+  it("answers a long query on full text, where requiring every term would find nothing", async () => {
+    // The shape grounding sends: a whole posting, far more words than any one
+    // chunk contains.
+    const description =
+      "We are hiring a backend engineer to own an ingestion pipeline. You will work " +
+      "with Rust and Tokio, deploy to Kubernetes, mentor colleagues, write design " +
+      "documents, join the on-call rotation and talk to customers every week.";
+
+    const results = await retrieve(description, {
+      legs: ["text"],
+      filters: { kinds: ["JOB"] },
+      limit: 5,
+    });
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0].refId).toBe(JOB_RUST);
+  });
+
+  it("still requires every term of a short query", async () => {
+    // "django" and "tokio" never share a posting.
+    const results = await retrieve("django tokio", { legs: ["text"], filters: { kinds: ["JOB"] } });
+    expect(results).toEqual([]);
+  });
+
   it("still answers when only full-text search can match", async () => {
     // A rare token the embedding blurs away but FTS matches exactly.
     const results = await retrieve("viennoiserie", {
@@ -528,6 +560,111 @@ describe("retrieve", () => {
     });
 
     expect(results.some((result) => result.refId === RESUME_B)).toBe(true);
+  });
+});
+
+/**
+ * No embedding provider: a fresh clone, or a deployment without Cloudflare
+ * credentials. Retrieval is hybrid, and its full-text leg needs no model, so
+ * documents are still indexed (vectors NULL) and search still answers.
+ *
+ * Skipped when the environment does configure a provider, since then there is
+ * no way to be without one.
+ */
+describe.skipIf(resolveEmbeddingModel() !== null)("with no embedding provider", () => {
+  const document = {
+    kind: "LEARNING_ITEM" as const,
+    refId: TEXT_ONLY,
+    title: "Zymurgy for engineers",
+    text: "## Fermentation\n\nA field guide to zymurgy: yeast, wort and the chemistry of brewing.",
+  };
+
+  beforeEach(async () => {
+    clearEmbeddingCache();
+    await client.document.deleteMany({ where: { refId: TEXT_ONLY } });
+  });
+
+  async function nullVectors(): Promise<{ chunks: number; missing: number }> {
+    const [row] = await client.$queryRaw<{ chunks: bigint; missing: bigint }[]>`
+      SELECT count(*) AS chunks, count(*) FILTER (WHERE c.embedding IS NULL) AS missing
+        FROM chunk c JOIN document d ON d.id = c."documentId"
+       WHERE d."refId" = ${TEXT_ONLY}
+    `;
+    return { chunks: Number(row.chunks), missing: Number(row.missing) };
+  }
+
+  it("indexes the text, leaving the vectors for later", async () => {
+    const result = await indexDocument(document);
+
+    expect(result.status).toBe("created");
+    expect(result.tokensUsed).toBe(0);
+    expect(result.embedded).toBe(0);
+
+    const { chunks, missing } = await nullVectors();
+    expect(chunks).toBeGreaterThan(0);
+    expect(missing).toBe(chunks);
+  });
+
+  it("does not re-chunk an unchanged document because its vectors are missing", async () => {
+    await indexDocument(document);
+    expect((await indexDocument(document)).status).toBe("unchanged");
+  });
+
+  it("answers from full text alone", async () => {
+    await indexDocument(document);
+
+    const results = await retrieve("zymurgy", { filters: { kinds: ["LEARNING_ITEM"] } });
+
+    expect(results.map((result) => result.refId)).toContain(TEXT_ONLY);
+    expect(results.every((result) => result.vectorRank === null)).toBe(true);
+  });
+
+  it("still refuses a vector-only search, which text cannot stand in for", async () => {
+    await expect(retrieve("zymurgy", { legs: ["vector"] })).rejects.toBeInstanceOf(NoProviderError);
+  });
+
+  it("leaves repair with nothing to do, instead of failing the nightly task", async () => {
+    await indexDocument(document);
+    expect(await repairMissingEmbeddings()).toEqual({ repaired: 0, tokensUsed: 0 });
+  });
+
+  it("fills the vectors in once a provider exists", async () => {
+    await indexDocument(document);
+    expect((await nullVectors()).missing).toBeGreaterThan(0);
+
+    const result = await indexDocument(document, { model });
+
+    expect(result.status).toBe("updated");
+    expect((await nullVectors()).missing).toBe(0);
+  });
+});
+
+describe("retrieve, when the query embedding fails", () => {
+  const failing = new MockEmbeddingModelV4({
+    modelId: "down",
+    doEmbed: async () => {
+      throw new Error("503 from the provider");
+    },
+  });
+
+  beforeEach(() => {
+    clearEmbeddingCache();
+  });
+
+  it("falls back to full text instead of failing the request", async () => {
+    const results = await retrieve("viennoiserie", {
+      embeddingModel: failing,
+      filters: { userId: USER_B, kinds: ["RESUME"] },
+    });
+
+    expect(results.some((result) => result.refId === RESUME_B)).toBe(true);
+    expect(results.every((result) => result.vectorRank === null)).toBe(true);
+  });
+
+  it("but a vector-only search reports the failure", async () => {
+    await expect(
+      retrieve("viennoiserie", { embeddingModel: failing, legs: ["vector"] }),
+    ).rejects.toThrow();
   });
 });
 

@@ -7,6 +7,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { client } from "@/lib/prisma";
 import { log } from "@/lib/logger";
 import { WORKERS_AI_EMBEDDING_MODEL } from "@/server/ai/models";
+import { resolveEmbeddingModel } from "@/server/ai/providers";
 import { meterUsage } from "@/server/ai/quota";
 import { chunkText, type TextChunk } from "@/server/rag/chunk";
 import { contentHash, embedTexts, toVectorLiteral } from "@/server/rag/embed";
@@ -33,7 +34,21 @@ const logger = log("rag:index");
  *
  * Embeddings are computed *before* the transaction opens, so a slow provider
  * never holds a database transaction open.
+ *
+ * **No embedding provider is not a reason to index nothing.** Retrieval is
+ * hybrid, and its full-text leg needs only the chunk text, which Postgres
+ * turns into `searchVector` itself. So with no provider configured — a fresh
+ * clone, or a deployment without Cloudflare credentials — documents are still
+ * chunked and stored, with a NULL embedding. Search then runs on full text
+ * alone, and the vectors arrive later: `embeddings:repair` fills every NULL
+ * once a provider exists. Indexing used to throw here instead, which left the
+ * index empty and switched off the half of retrieval that never needed a model.
  */
+
+/** True when chunks can be embedded now: a test model, or a configured provider. */
+function canEmbed(model?: EmbeddingModel): boolean {
+  return Boolean(model ?? resolveEmbeddingModel());
+}
 
 /** What any of the five corpora is reduced to before chunking. */
 export type IndexableDocument = {
@@ -86,12 +101,16 @@ export async function indexDocument(
    * document whose chunking was interrupted has a stored hash but no chunks,
    * and skipping it on the hash alone would leave it permanently unsearchable.
    */
+  const embeddable = canEmbed(options.model);
+
+  // Missing vectors only make a document stale when they could be filled now;
+  // without a provider, every chunk is NULL by design.
   if (
     existing &&
     !options.force &&
     existing.contentHash === hash &&
     existing._count.chunks > 0 &&
-    (await missingEmbeddings(existing.id)) === 0
+    (!embeddable || (await missingEmbeddings(existing.id)) === 0)
   ) {
     return {
       documentId: existing.id,
@@ -127,10 +146,13 @@ export async function indexDocument(
     };
   }
 
-  const { embeddings, tokensUsed, cacheHits } = await embedTexts(
-    chunks.map((chunk) => chunk.text),
-    { model: options.model, signal: options.signal },
-  );
+  const { embeddings, tokensUsed, cacheHits } = embeddable
+    ? await embedTexts(
+        chunks.map((chunk) => chunk.text),
+        { model: options.model, signal: options.signal },
+      )
+    : // Text only: stored for full-text search, vectors left NULL for repair.
+      { embeddings: [] as number[][], tokensUsed: 0, cacheHits: chunks.length };
 
   const documentId = await writeDocument({ input, hash, chunks, embeddings });
 
@@ -209,7 +231,8 @@ async function writeDocument(args: {
         })),
       });
 
-      for (let offset = 0; offset < chunks.length; offset += VECTOR_UPDATE_BATCH) {
+      // `embeddings` is empty when indexing text only (see canEmbed).
+      for (let offset = 0; offset < embeddings.length; offset += VECTOR_UPDATE_BATCH) {
         const slice = chunks.slice(offset, offset + VECTOR_UPDATE_BATCH);
         const rows = Prisma.join(
           slice.map(
@@ -615,6 +638,10 @@ export async function repairMissingEmbeddings(
   options: { limit?: number } & IndexOptions = {},
 ): Promise<{ repaired: number; tokensUsed: number }> {
   const limit = options.limit ?? 500;
+
+  // Nothing to repair with. Not an error: text-only indexing is a supported
+  // state, and this task runs nightly whether or not a provider is configured.
+  if (!canEmbed(options.model)) return { repaired: 0, tokensUsed: 0 };
 
   const orphans = await client.$queryRaw<{ id: string; text: string }[]>`
     SELECT id, text

@@ -37,7 +37,7 @@ output and an audit trail, and works with no provider keys configured at all
 | Database | PostgreSQL 18 + pgvector 0.8, Prisma 7.10 (Rust-free client, `pg` driver adapter) |
 | Auth | Better Auth 1.7 (email/password, Google, GitHub) |
 | AI | Vercel AI SDK 7 over Cloudflare Workers AI and OpenRouter; per-user BYOK |
-| Retrieval | pgvector + `pg_trgm` full-text, hybrid fusion with a cross-encoder reranker |
+| Retrieval | pgvector + Postgres full-text search, fused by rank, optional cross-encoder reranker |
 | UI | Tailwind CSS 4, Radix primitives, Recharts, next-themes |
 | Validation | Zod 4 on every boundary, including `src/env.ts` at boot |
 | Tests | Vitest 5 (unit + integration against a real Postgres), Playwright |
@@ -73,6 +73,19 @@ bun run db:seed      # optional sample data
 
 Port 5433 is deliberate: it keeps the container clear of a system Postgres on
 5432. The test database is a separate container on 5435 (`bun run db:test:up`).
+
+Retrieval (grounding for cover letters, interviews and the resume review) is
+hybrid: a vector search and a full-text search, fused. The vector half needs
+Cloudflare Workers AI credentials; without them, documents are still indexed
+and search runs on full text alone, so grounding works on a fresh clone. Index
+what is in the database with:
+
+```bash
+bun run cron:embeddings:backfill   # the 200 newest of each kind per run
+```
+
+Adding the credentials later needs no re-index: `bun run cron:embeddings:repair`
+fills in the vectors that are missing.
 
 ## Development
 
