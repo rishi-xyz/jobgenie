@@ -63,7 +63,14 @@ export default defineConfig({
   webServer: {
     command: `bun run build && ${OFFLINE} bun run start --port ${E2E_PORT}`,
     url: `${E2E_BASE_URL}/api/health`,
-    reuseExistingServer: !process.env.CI,
+    /**
+     * Opt-in, not the default. The suite depends on its server's exact
+     * configuration (the auth secret the fixtures sign with, the offline
+     * proxy), and a default of "reuse whatever answers on the port" once ran
+     * the whole suite against some other app that happened to hold it.
+     * E2E_REUSE_SERVER=1 is for iterating against a server this config started.
+     */
+    reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
     timeout: 240_000,
     env: {
       DATABASE_URL: E2E_DATABASE_URL,
