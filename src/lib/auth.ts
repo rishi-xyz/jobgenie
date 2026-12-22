@@ -35,6 +35,31 @@ export const auth = betterAuth({
     },
   },
 
+  /**
+   * Email and password, alongside the two OAuth providers.
+   *
+   * There is no email transport in this project yet, so addresses are not
+   * verified and there is no password reset. Two things keep that safe:
+   *
+   *  - Better Auth's `accountLinking.requireLocalEmailVerified` defaults to
+   *    true. An unverified password account is never linked to a Google or
+   *    GitHub sign-in for the same address, so someone who registers a
+   *    victim's email first cannot inherit the victim's OAuth sign-in later.
+   *    The cost: that person, if they really own the address, must keep using
+   *    their password (sign-in shows them why).
+   *  - Sign-in and sign-up are rate limited by Better Auth's built-in rule (3
+   *    attempts per 10 seconds), which applies on top of the global limit below.
+   *
+   * Adding an email transport later means setting `requireEmailVerification`
+   * and `sendResetPassword` here; nothing else changes.
+   */
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 10,
+    maxPasswordLength: 128,
+    autoSignIn: true,
+  },
+
   socialProviders: {
     google: {
       clientId: env.GOOGLE_CLIENT_ID,
@@ -90,6 +115,13 @@ export const auth = betterAuth({
       // per-IP limits.
       ipAddressHeaders: ["x-forwarded-for"],
     },
+  },
+
+  onAPIError: {
+    // OAuth failures (a denied consent, an unlinkable account) come back to
+    // the sign-in page as ?error=…, which it explains, instead of Better
+    // Auth's bare /api/auth/error page.
+    errorURL: "/sign-in",
   },
 
   // Must be last: lets server actions (e.g. signOut) set cookies.
