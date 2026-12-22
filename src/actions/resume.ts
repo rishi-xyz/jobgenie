@@ -13,6 +13,7 @@ import { aiResult, type AiActionResult } from "@/server/ai/result";
 import { runStructured } from "@/server/ai/run";
 import { log } from "@/lib/logger";
 import { indexResume } from "@/server/rag/indexer";
+import { createResumeFor } from "@/server/resume/create";
 
 /** Returns the user's primary resume, or the most recently updated one. */
 export async function getResume() {
@@ -61,19 +62,7 @@ export async function listResumes() {
 
 export async function createResume(title?: string) {
   const user = await requireUserForAction();
-
-  const count = await client.resume.count({ where: { userId: user.id } });
-
-  const resume = await client.resume.create({
-    data: {
-      userId: user.id,
-      title: title?.trim() || `Resume ${count + 1}`,
-      content: "",
-      // The first one is primary by necessity; later ones never steal it.
-      isPrimary: count === 0,
-    },
-  });
-
+  const resume = await createResumeFor(user.id, title);
   revalidatePath("/resume");
   return resume;
 }

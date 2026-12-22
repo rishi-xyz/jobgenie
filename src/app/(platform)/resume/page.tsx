@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FileText, MessageSquareQuote, Star } from "lucide-react";
 
-import { createResume, listResumes } from "@/actions/resume";
+import { listResumes } from "@/actions/resume";
 import { NewResumeButton } from "@/components/resume/new-resume-button";
 import { ResumeCardActions } from "@/components/resume/resume-card-actions";
 import { scoreTone } from "@/components/resume/ats-panel";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/server/auth/require-user";
+import { createResumeFor } from "@/server/resume/create";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +24,14 @@ export const dynamic = "force-dynamic";
 export default async function ResumePage() {
   // requireUser() redirects; the old code called getResume() first and threw
   // "Unauthorized" into an unstyled error screen.
-  await requireUser("/resume");
+  const user = await requireUser("/resume");
   const resumes = await listResumes();
 
   if (resumes.length === 0) {
     // Nothing to list, so skip the empty state and open an editor. The old
-    // single-resume behaviour, for a user who has never been here.
-    const resume = await createResume("My resume");
+    // single-resume behaviour, for a user who has never been here. Not the
+    // createResume action: it revalidates, which Next refuses during render.
+    const resume = await createResumeFor(user.id, "My resume");
     redirect(`/resume/${resume.id}`);
   }
 
