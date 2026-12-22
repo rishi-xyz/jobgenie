@@ -25,10 +25,8 @@ export const env = createEnv({
     DATABASE_URL: z.string().url(),
 
     // ---- Auth ------------------------------------------------------------
-    // These use Better Auth's conventional names from the start. NextAuth v4
-    // reads them via src/lib/authprovider.ts until task 2.1 replaces it, which
-    // is why they are not called NEXT_AUTH_SECRET / GOOGLE_SECRET any more:
-    // those were the old code's names and contradicted the README.
+    // Better Auth's conventional names. The pre-rebuild NextAuth code called
+    // them NEXT_AUTH_SECRET / GOOGLE_SECRET, which contradicted the README.
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, "must be >= 32 chars; generate with: openssl rand -base64 32"),
@@ -38,12 +36,6 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     GITHUB_CLIENT_ID: z.string().min(1),
     GITHUB_CLIENT_SECRET: z.string().min(1),
-
-    /**
-     * NextAuth v4 reads this from process.env itself for production callback
-     * URLs. Unused in dev, and removed entirely by task 2.1.
-     */
-    NEXTAUTH_URL: z.string().url().optional(),
 
     // ---- AI providers ----------------------------------------------------
     /**

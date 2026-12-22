@@ -52,8 +52,9 @@ const nextConfig: NextConfig = {
       // remotePatterns entry at all.
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
-      // Company logos from the ingested job feeds are added in task 5.1, once
-      // the set of hosts each source uses is known.
+      // Company logos from the job feeds are stored (Job.companyLogo) but not
+      // rendered. Rendering them through next/image needs their hosts here,
+      // and src/lib/csp.ts's img-src needs them too.
     ],
   },
 

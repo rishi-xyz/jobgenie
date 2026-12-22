@@ -111,8 +111,10 @@ export function citationHref(
     case "RESUME":
       return "/resume";
     case "JOB":
-      // Replaced by `/jobs/{refId}` once that route exists (task 5.3); until
-      // then the honest link is the posting itself.
+      // The posting itself, not its page in the app, although /jobs/{id} now
+      // exists. This href also goes into the cover letter's own text (see
+      // linkCitations), and a letter is written to leave the app: a relative
+      // link would be dead in the copy an employer reads.
       return url;
     case "INDUSTRY_INSIGHT":
       return "/dashboard";
