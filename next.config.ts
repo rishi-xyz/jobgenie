@@ -68,6 +68,18 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+
+  /**
+   * `/login` is the address people (and other apps' auth flows) guess for the
+   * sign-in page. It also stops a dev-only reload loop: a browser tab left
+   * open from another app on this port kept requesting
+   * `/login?callbackUrl=…`, each 404 woke the dev server's HMR, and every open
+   * tab of this app reloaded with it. Temporary (307), so a browser never
+   * caches it if the page ever moves.
+   */
+  async redirects() {
+    return [{ source: "/login", destination: "/sign-in", permanent: false }];
+  },
 };
 
 export default nextConfig;
