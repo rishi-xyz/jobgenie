@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 
 /**
- * The signed-out surface (task 7.1).
+ * The signed-out surface (task 7.1), and the Content-Security-Policy (task 2.3).
  */
 
 /** Every page behind sign-in that takes no id. */
@@ -34,6 +34,69 @@ test("landing page renders and exposes security headers", async ({ page }) => {
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
 
   await expect(page).toHaveTitle(/JobGenie/i);
+});
+
+test.describe("the Content-Security-Policy", () => {
+  test("is sent with a fresh nonce on every page load", async ({ request }) => {
+    const nonceOf = async () => {
+      const csp = (await request.get("/sign-in")).headers()["content-security-policy"];
+      expect(csp).toContain("'strict-dynamic'");
+      return csp.match(/'nonce-([^']+)'/)?.[1];
+    };
+    const [first, second] = [await nonceOf(), await nonceOf()];
+    expect(first).toBeTruthy();
+    expect(first).not.toBe(second);
+  });
+
+  test("is stamped on every script the page ships", async ({ page }) => {
+    const response = await page.goto("/");
+    const nonce = response!.headers()["content-security-policy"].match(/'nonce-([^']+)'/)![1];
+
+    // The browser hides a nonce from getAttribute once it has applied it, so
+    // read the `.nonce` property instead.
+    const scripts = await page
+      .locator("script")
+      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLScriptElement).nonce));
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const value of scripts) expect(value).toBe(nonce);
+  });
+
+  /**
+   * The XSS this policy exists for is injected markup: a stored or reflected
+   * string rendered as HTML, carrying an inline handler. (A script that is
+   * already running can still add scripts; 'strict-dynamic' allows that by
+   * design, so it is not what is tested.) Without the policy this handler runs.
+   */
+  test("blocks an inline event handler in injected markup", async ({
+    page,
+    browser,
+    baseURL,
+    cspViolations,
+  }) => {
+    const inject = () =>
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<img src="/does-not-exist.png" onerror="window.__injected = true">`,
+      );
+    const injected = (target: typeof page) =>
+      target.evaluate(() => (window as { __injected?: boolean }).__injected === true);
+
+    // Control: the same page with the policy bypassed runs the handler, so the
+    // assertion below is not passing for some other reason.
+    const unprotected = await browser.newContext({ baseURL, bypassCSP: true });
+    const control = await unprotected.newPage();
+    await control.goto("/");
+    await control.evaluate(inject);
+    await expect.poll(() => injected(control)).toBe(true);
+    await unprotected.close();
+
+    await page.goto("/");
+    await page.evaluate(inject);
+    await expect.poll(() => cspViolations.length).toBeGreaterThan(0);
+    expect(await injected(page)).toBe(false);
+    expect(cspViolations.join("\n")).toMatch(/script-src/);
+    cspViolations.length = 0;
+  });
 });
 
 test("the health endpoint answers for a container healthcheck", async ({ request }) => {

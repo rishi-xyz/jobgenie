@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
@@ -23,15 +24,25 @@ export const metadata: Metadata = {
   icons: "./heroimg.png",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  /**
+   * The CSP nonce from src/proxy.ts (task 2.3). next-themes writes an inline
+   * script to set the theme class before first paint, and without the nonce
+   * the policy blocks it. Reading a request header also makes every page
+   * render per request, which a nonce requires: a page prerendered at build
+   * time has no request to take one from.
+   */
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider
+          nonce={nonce}
           attribute={"class"}
           defaultTheme={"dark"}
           enableSystem

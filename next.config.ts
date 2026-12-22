@@ -3,10 +3,9 @@ import type { NextConfig } from "next";
 /**
  * Security headers applied to every response.
  *
- * Content-Security-Policy is deliberately absent: a useful CSP for Next.js
- * needs a per-request nonce for its inline bootstrap scripts, which has to be
- * generated in the proxy (middleware). It is added in task 2.3 alongside
- * src/proxy.ts rather than shipped here as a header that would either break
+ * Content-Security-Policy is not here: a useful CSP for Next.js needs a fresh
+ * nonce per request for its inline bootstrap scripts, so src/proxy.ts sets it
+ * (policy in src/lib/csp.ts). A static header here would either break
  * hydration or be so loose as to be decorative.
  */
 const securityHeaders = [

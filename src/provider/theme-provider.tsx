@@ -3,6 +3,9 @@
 import * as React from "react";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
+// Mounted on every page, so it is where browser-wide setup runs first.
+import "@/lib/zod-browser";
+
 export function ThemeProvider({
   children,
   ...props

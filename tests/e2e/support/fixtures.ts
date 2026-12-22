@@ -37,6 +37,13 @@ type TestUser = { id: string; email: string };
 type Fixtures = {
   db: pg.Pool;
   signIn: (options?: SignInOptions) => Promise<TestUser>;
+  /**
+   * Every Content-Security-Policy violation the page reported. Automatic: any
+   * test that ends with one fails, so the whole suite doubles as a check that
+   * the policy (src/lib/csp.ts) breaks nothing. A test that triggers one on
+   * purpose empties it after asserting.
+   */
+  cspViolations: string[];
 };
 
 const pool = new pg.Pool({ connectionString: E2E_DATABASE_URL, max: 4 });
@@ -58,6 +65,27 @@ export const test = base.extend<Fixtures>({
   db: async ({}, provide) => {
     await provide(pool);
   },
+
+  cspViolations: [
+    async ({ page }, provide) => {
+      const violations: string[] = [];
+      // The event carries the directive; the console line is Chrome's own.
+      await page.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (event) => {
+          console.error(`CSP violation: ${event.effectiveDirective} ${event.blockedURI}`);
+        });
+      });
+      page.on("console", (message) => {
+        const text = message.text();
+        if (/Content Security Policy|CSP violation/.test(text)) violations.push(text);
+      });
+
+      await provide(violations);
+
+      expect(violations, "the page reported CSP violations").toEqual([]);
+    },
+    { auto: true },
+  ],
 
   signIn: async ({ context }, provide) => {
     const created: string[] = [];

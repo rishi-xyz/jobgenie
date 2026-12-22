@@ -138,3 +138,54 @@ test.describe("the dashboard on a first visit", () => {
     await expect(page.getByText(/unavailable right now/).filter({ visible: true })).toBeVisible();
   });
 });
+
+test("a first visit to /resume opens a new resume", async ({ page, signIn, db }) => {
+  // This created the resume through the createResume action, which calls
+  // revalidatePath during render; Next 16 refuses that, so the page was a 500
+  // for every user who had not made a resume yet.
+  const user = await signIn({ onboarded: true });
+  const response = await page.goto("/resume");
+
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/resume\/[^/]+$/);
+  const rows = await db.query(`SELECT title FROM resume WHERE "userId" = $1`, [user.id]);
+  expect(rows.rows).toEqual([{ title: "My resume" }]);
+});
+
+/**
+ * Every page without an id, for an onboarded user, under the CSP (task 2.3).
+ * The automatic violation watcher in the fixtures is what this is for: each
+ * page pulls in different client libraries (recharts, dnd-kit, the editors,
+ * the audio player), and any of them could need something the policy forbids.
+ * Pages that would call a provider on render get the offline server's fast
+ * failure, which they already handle.
+ */
+test.describe("every page, within the Content-Security-Policy", () => {
+  const PAGES = [
+    "/",
+    "/dashboard",
+    "/jobs",
+    "/applications",
+    "/resume",
+    "/ai-cover-letter",
+    "/ai-cover-letter/new",
+    "/interview",
+    "/interview/mock",
+    "/interview/live",
+    "/learn",
+    "/settings/profile",
+    "/settings/account",
+    "/settings/models",
+  ];
+
+  for (const path of PAGES) {
+    test(`${path} renders with no violation`, async ({ page, signIn }) => {
+      await signIn({ onboarded: true });
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("h1").first()).toBeVisible();
+      // Long enough for hydration and lazily loaded chunks to run.
+      await page.waitForLoadState("networkidle");
+    });
+  }
+});
