@@ -1,0 +1,30 @@
+# Keep the build context to what `next build` needs.
+#
+# The .env rule is the one that matters: Next copies a .env it finds into
+# .next/standalone, so a local .env in the context would be baked into the
+# image, secrets and all. Runtime configuration comes from the container's
+# environment instead.
+.env*
+
+# Rebuilt inside the image.
+node_modules
+.next
+src/generated
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Not part of the build.
+.git
+.github
+.githooks
+.claude
+.vscode
+coverage
+playwright-report
+test-results
+tests
+docs
+*.md
+!README.md
+Dockerfile
+.dockerignore

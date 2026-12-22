@@ -98,6 +98,36 @@ bun run build
 bun run start
 ```
 
+### Docker
+
+The `Dockerfile` builds the standalone server into a small Node image that runs
+as a non-root user and checks itself against `/api/health`. Migrations are a
+separate target, run once before the app starts rather than by every container
+on boot:
+
+```bash
+docker compose --profile app up --build   # db, then migrate, then the app on :3000
+```
+
+Or build and run the images yourself:
+
+```bash
+docker build -t jobgenie .
+docker build --target migrate -t jobgenie-migrate .
+docker run --rm -e DATABASE_URL=… jobgenie-migrate
+docker run -p 3000:3000 -e DATABASE_URL=… -e BETTER_AUTH_SECRET=… … jobgenie
+```
+
+No secret is needed to build, and none ends up in the image: `.dockerignore`
+keeps `.env` out of the build context, because Next would otherwise copy it into
+the standalone output. Every variable is read from the container's environment
+at start. `docker run --env-file` does not strip quotes the way dotenv does, so
+values in a file passed that way must be unquoted; compose's `env_file` handles
+them.
+
+The container has no scheduler of its own. Point `.github/workflows/cron.yml`
+(or any cron) at the deployment, as described below.
+
 ## Scheduled tasks
 
 Background work that used to happen on the request path — and some that never

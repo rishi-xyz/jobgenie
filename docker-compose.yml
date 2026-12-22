@@ -96,6 +96,35 @@ services:
       - -c
       - maintenance_work_mem=256MB
 
+  # The production image, run locally against the database above (task 7.2).
+  # Started only on demand:  docker compose --profile app up --build
+  #
+  # Secrets come from .env at run time, never at build time (see Dockerfile).
+  # DATABASE_URL is overridden to reach `db` on the compose network, since the
+  # one in .env points at the host port.
+  migrate:
+    build: { context: ., target: migrate }
+    profiles: ["app"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jobgenie}:${POSTGRES_PASSWORD:-jobgenie}@db:5432/${POSTGRES_DB:-jobgenie}?schema=public
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    profiles: ["app"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jobgenie}:${POSTGRES_PASSWORD:-jobgenie}@db:5432/${POSTGRES_DB:-jobgenie}?schema=public
+      BETTER_AUTH_URL: ${APP_URL:-http://localhost:3000}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
 volumes:
   jobgenie-pgdata:
     name: jobgenie-pgdata
