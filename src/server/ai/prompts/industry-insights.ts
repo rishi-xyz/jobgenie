@@ -9,8 +9,9 @@ import { UNTRUSTED_DATA_INSTRUCTION, wrapUntrusted } from "@/server/ai/guardrail
  * additional notes" in a template literal, then ran `JSON.parse` on the reply
  * with no try/catch and no validation, and spread the result into
  * `prisma.upsert`. Malformed output was a 500; an unexpected key was a
- * database error. The schema below is the fix: `generateObject` validates
- * against it, and an invalid shape becomes a typed InvalidOutputError.
+ * database error. The schema below is the fix: the gateway's structured
+ * output validates against it, and an invalid shape becomes a typed
+ * InvalidOutputError.
  *
  * The enums are the other half. `demandLevel` and `marketOutlook` were
  * free-form strings that the seed populated with the literal `"0"`.

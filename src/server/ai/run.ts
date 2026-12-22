@@ -1,6 +1,13 @@
 import "server-only";
 
-import { generateObject, type LanguageModel } from "ai";
+import {
+  generateText,
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  Output,
+  TypeValidationError,
+  type LanguageModel,
+} from "ai";
 import type { z } from "zod";
 
 import type { AiFeature } from "@/generated/prisma/enums";
@@ -30,7 +37,7 @@ const logger = log("ai");
  *   resolve model   -> replaces 4 module-scope Gemini clients
  *   reserve quota   -> there was no quota at all
  *   check input     -> raw interpolation of attacker-controlled text
- *   generateObject  -> replaces bare JSON.parse on fenced model output
+ *   generateText + Output.object -> replaces bare JSON.parse on fenced model output
  *   validate (Zod)  -> replaces spreading unvalidated output into prisma.upsert
  *   check output    -> nothing checked what came back
  *   reconcile       -> estimate replaced with the provider's real usage
@@ -221,64 +228,96 @@ export async function runStructured<S extends z.ZodType>(
 }
 
 /**
+ * The repair the shared tier needs. Smaller models wrap JSON in markdown fences
+ * even when asked not to, or talk around it; the old code stripped fences with
+ * `.replace(/```(?:json)?/g, "")` at every call site. Returns null when there
+ * is nothing that looks like an object to recover.
+ */
+function extractJson(text: string): string | null {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fenced?.[1]) return fenced[1].trim();
+
+  // Otherwise take the outermost JSON object, dropping any prose the model
+  // added either side of it.
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start >= 0 && end > start) return text.slice(start, end + 1);
+
+  return null;
+}
+
+/**
  * One provider call, with a timeout and bounded retries.
  *
- * `generateObject` validates against the Zod schema itself and throws if the
- * model's output does not conform, which is what makes `JSON.parse` and the
- * hand-rolled shape-checking in the old action files unnecessary.
+ * `Output.object` validates against the Zod schema itself, which is what makes
+ * `JSON.parse` and the hand-rolled shape-checking in the old action files
+ * unnecessary. It was `generateObject` until AI SDK 6 deprecated it in favour
+ * of `generateText` with an `output`.
+ *
+ * That swap loses one thing: `generateText` has no `repairText` hook, and
+ * `Output.object` parses strictly. So the repair happens here instead. A
+ * strict parse that fails throws NoObjectGeneratedError carrying the raw text
+ * and the call's usage; the text is repaired, checked against the same schema,
+ * and returned with that usage, so a fenced answer costs no second call.
+ *
+ * @internal Exported for tests/unit/ai-call-provider.test.ts.
  */
-async function callProvider<S extends z.ZodType>(
+export async function callProvider<S extends z.ZodType>(
   leg: ResolvedModel,
   options: RunOptions<S>,
 ): Promise<{ object: z.infer<S>; usage: { inputTokens?: number; outputTokens?: number } }> {
   const signal = AbortSignal.timeout(AI_TIMEOUT_MS);
 
   try {
-    const result = await generateObject({
+    const result = await generateText({
       model: leg.model as LanguageModel,
-      schema: options.schema,
-      schemaName: options.schemaName,
-      schemaDescription: options.schemaDescription,
-      system: options.system,
+      output: Output.object({
+        schema: options.schema,
+        name: options.schemaName,
+        description: options.schemaDescription,
+      }),
+      instructions: options.system,
       prompt: options.prompt,
       maxOutputTokens: leg.maxOutputTokens,
       temperature: leg.temperature,
       maxRetries: AI_MAX_RETRIES,
       abortSignal: signal,
-      /**
-       * Smaller models wrap JSON in markdown fences even when asked not to.
-       * This is the sanctioned place to strip them — the old code did it with
-       * `.replace(/```(?:json)?/g, "")` on every call site.
-       */
-      repairText: async ({ text }) => {
-        const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-        if (fenced?.[1]) return fenced[1].trim();
-
-        // Otherwise take the outermost JSON object, dropping any prose
-        // the model added either side of it.
-        const start = text.indexOf("{");
-        const end = text.lastIndexOf("}");
-        if (start >= 0 && end > start) return text.slice(start, end + 1);
-
-        return null;
-      },
     });
 
     /**
-     * `generateObject`'s result type is expressed through the SDK's own
-     * `InferSchema`, which TypeScript will not reduce to `z.infer<S>` for a
-     * generic `S`. The runtime value is exactly the schema's output — the SDK
-     * validated it against `options.schema` before returning — so the narrowing
-     * is sound even though the compiler cannot see it.
+     * The output's type comes through the SDK's own schema inference, which
+     * TypeScript will not reduce to `z.infer<S>` for a generic `S`. The runtime
+     * value is exactly the schema's output — the SDK validated it against
+     * `options.schema` before returning — so the narrowing is sound even though
+     * the compiler cannot see it.
      */
-    return { object: result.object as z.infer<S>, usage: result.usage };
+    return { object: result.output as z.infer<S>, usage: result.usage };
   } catch (error) {
     if (signal.aborted) throw new AiTimeoutError(AI_TIMEOUT_MS);
 
+    if (NoObjectGeneratedError.isInstance(error)) {
+      const repaired = error.text ? extractJson(error.text) : null;
+      if (repaired !== null) {
+        let value: unknown;
+        try {
+          value = JSON.parse(repaired);
+        } catch {
+          value = undefined;
+        }
+        const parsed = options.schema.safeParse(value);
+        if (parsed.success) {
+          return { object: parsed.data as z.infer<S>, usage: error.usage ?? {} };
+        }
+      }
+    }
+
     // The SDK's validation failure gets a typed error so callers can tell
     // "bad output" from "provider down".
-    const name = error instanceof Error ? error.name : "";
-    if (name === "AI_NoObjectGeneratedError" || name === "AI_TypeValidationError") {
+    if (
+      NoObjectGeneratedError.isInstance(error) ||
+      NoOutputGeneratedError.isInstance(error) ||
+      TypeValidationError.isInstance(error)
+    ) {
       throw new InvalidOutputError(error instanceof Error ? error.message : error, {
         cause: error,
       });
