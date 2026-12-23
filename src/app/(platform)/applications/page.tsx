@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ClipboardList } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -6,13 +6,16 @@ import { AddApplicationDialog } from "@/components/applications/add-application-
 import { ApplicationBoardView } from "@/components/applications/application-board";
 import { FunnelStatsPanel } from "@/components/applications/funnel-stats";
 import { STAGE_LABELS } from "@/components/applications/stage-meta";
+import { EmptyState } from "@/components/globals/empty-state";
+import { PageHeader } from "@/components/globals/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireOnboardedUser } from "@/server/auth/require-user";
 import { getApplicationBoard } from "@/server/applications/query";
 
 export const metadata: Metadata = {
-  title: "Applications · JobGenie",
+  title: "Applications | JobGenie",
   description: "Track every application through screening, interviews and offers.",
 };
 
@@ -30,36 +33,30 @@ export default async function ApplicationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
-        <div>
-          <h1 className="gradient-title text-4xl font-bold md:text-5xl">Applications</h1>
-          <p className="text-sm text-muted-foreground">
-            Drag a card, or use its stage dropdown. Every move is kept in the timeline.
-          </p>
-        </div>
-        <AddApplicationDialog />
-      </div>
+      <PageHeader
+        title="Applications"
+        description="Drag a card, or change its stage from the menu on it. Every move is kept in the timeline."
+        actions={<AddApplicationDialog />}
+      />
 
       {empty ? (
-        <Card className="border-dashed">
-          <CardContent className="space-y-2 p-8 text-center">
-            <p className="font-medium">Nothing tracked yet</p>
-            <p className="text-sm text-muted-foreground">
-              Save a posting from{" "}
-              <Link href="/jobs" className="underline underline-offset-4">
-                the job board
-              </Link>
-              , or add one you found elsewhere.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={ClipboardList}
+          title="Nothing tracked yet"
+          description="Save a posting from the job board, or add one you found elsewhere."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/jobs">Browse jobs</Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           {board.dueSoon.length > 0 ? (
             <Card>
-              <CardContent className="space-y-2 p-5">
+              <CardContent className="space-y-3">
                 <h2 className="flex items-center gap-2 font-semibold">
-                  <AlertCircle className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <AlertCircle className="size-4 text-warning" aria-hidden="true" />
                   Needs attention
                 </h2>
                 <ul className="space-y-1.5">
@@ -89,14 +86,14 @@ export default async function ApplicationsPage() {
 
           {board.closed.length > 0 ? (
             <Card>
-              <CardContent className="space-y-2 p-5">
+              <CardContent className="space-y-3">
                 <h2 className="font-semibold">Closed</h2>
                 <ul className="flex flex-wrap gap-2">
                   {board.closed.map((card) => (
                     <li key={card.id}>
                       <Link
                         href={`/applications/${card.id}`}
-                        className="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-sm hover:bg-muted"
+                        className="inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm transition-colors hover:bg-accent"
                       >
                         <span className="font-medium">{card.title}</span>
                         <span className="text-muted-foreground">{card.company}</span>

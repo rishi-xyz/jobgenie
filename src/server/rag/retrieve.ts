@@ -37,12 +37,12 @@ export type RetrievalFilters = {
   /** Restrict to these corpora. Default: all. */
   kinds?: DocumentKind[];
   /**
-   * Include this user's private documents (their resumes) alongside the
+   * Include this user's private documents alongside the
    * shared corpora. Omitted, only shared documents are searched — never
    * another user's.
    */
   userId?: string | null;
-  /** Restrict to specific source rows, e.g. one job and one resume. */
+  /** Restrict to specific source rows, e.g. one job. */
   refIds?: string[];
   /** JOB documents only: ignore postings older than this. */
   publishedAfter?: Date;
@@ -412,7 +412,7 @@ async function applyRerank(
  *
  * Kind-specific filters are written as `kind <> X OR predicate`, which reads
  * as "this filter constrains X documents and leaves the others alone" — so a
- * query for remote jobs can still surface the user's resume and the industry
+ * query for remote jobs can still surface the industry
  * outlook alongside them.
  */
 function buildFilters(filters: RetrievalFilters): Prisma.Sql {
@@ -422,7 +422,7 @@ function buildFilters(filters: RetrievalFilters): Prisma.Sql {
    * The security boundary. A document with a `userId` is private to that user;
    * without a userId in the filters, only shared documents are visible. This
    * is a WHERE clause rather than a post-filter precisely because a mistake
-   * here leaks one person's resume into another person's results.
+   * here leaks one person's documents into another person's results.
    */
   conditions.push(
     filters.userId

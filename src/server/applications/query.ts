@@ -248,8 +248,6 @@ export type ApplicationDetail = ApplicationCard & {
     note: string | null;
     occurredAt: Date;
   }[];
-  /** Cover letters written for this posting, if any. */
-  coverLetters: { id: string; jobTitle: string; createdAt: Date }[];
 };
 
 export async function getApplication(
@@ -280,14 +278,6 @@ export async function getApplication(
 
   if (!application) return null;
 
-  const coverLetters = application.jobId
-    ? await client.coverLetter.findMany({
-        where: { userId, jobId: application.jobId },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, jobTitle: true, createdAt: true },
-      })
-    : [];
-
   return {
     ...toCard(application),
     events: application.events.map((event) => ({
@@ -297,6 +287,5 @@ export async function getApplication(
       note: event.note,
       occurredAt: event.occurredAt,
     })),
-    coverLetters,
   };
 }

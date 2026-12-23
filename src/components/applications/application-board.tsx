@@ -113,15 +113,23 @@ export function ApplicationBoardView({ board }: { board: ApplicationBoard }) {
     move(card.id, stage, card.stage);
   }
 
+  // Announcements name the role. They used to read out the row's database id.
+  const titleOf = (id: string | number) =>
+    columns.flatMap((column) => column.applications).find((item) => item.id === id)?.title ??
+    "application";
+
   return (
     <DndContext
+      // A fixed id: the generated one counts up per process, so the server's
+      // and the browser's aria-describedby disagreed and hydration failed.
+      id="application-board"
       sensors={sensors}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onDragCancel={() => setDragging(null)}
       accessibility={{
         announcements: {
-          onDragStart: ({ active }) => `Picked up application ${active.id}`,
+          onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}`,
           onDragOver: ({ over }) =>
             over ? `Over ${STAGE_LABELS[over.id as ApplicationStage]}` : "Not over a column",
           onDragEnd: ({ over }) =>
@@ -130,7 +138,11 @@ export function ApplicationBoardView({ board }: { board: ApplicationBoard }) {
         },
       }}
     >
-      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+      {/* Stacked on a phone. From md up the five stages stay side by side in
+          order, scrolling sideways rather than wrapping "Offer" onto a row of
+          its own. `relative` keeps visually-hidden labels inside the scroller:
+          positioned against the page, they made the page itself scroll. */}
+      <div className="relative grid gap-3 md:auto-cols-[minmax(12.5rem,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-2">
         {columns.map((column) => (
           <Column
             key={column.stage}
@@ -165,8 +177,8 @@ function Column({
       ref={setNodeRef}
       aria-label={STAGE_LABELS[stage]}
       className={cn(
-        "flex min-h-[8rem] flex-col gap-2 rounded-lg border bg-muted/30 p-2 transition-colors",
-        isOver && "border-brand bg-brand/5",
+        "flex flex-col gap-2 rounded-xl bg-muted p-2 ring-1 ring-transparent transition-colors md:min-h-64",
+        isOver && "bg-accent ring-primary",
       )}
     >
       <header className="flex items-center gap-2 px-1 py-1">
@@ -178,7 +190,7 @@ function Column({
       </header>
 
       {applications.length === 0 ? (
-        <p className="px-1 py-6 text-center text-xs text-muted-foreground">Nothing here</p>
+        <p className="px-1 pb-2 text-sm text-muted-foreground md:py-6 md:text-center">No roles</p>
       ) : (
         applications.map((card) => <DraggableCard key={card.id} card={card} onMove={onMove} />)
       )}
@@ -218,34 +230,35 @@ function CardBody({
   return (
     <article
       className={cn(
-        "space-y-2 rounded-md border bg-background p-3 shadow-sm",
-        dragging && "rotate-1 shadow-lg",
+        "space-y-2.5 rounded-lg border bg-card p-3",
+        dragging && "border-primary shadow-lg",
       )}
     >
       <div className="flex items-start gap-1">
         <button
           type="button"
           aria-label={`Move ${card.title}`}
-          className="-ml-1 cursor-grab touch-none rounded p-0.5 text-muted-foreground hover:bg-muted"
+          className="-ml-1 cursor-grab touch-none rounded p-1 text-muted-foreground hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:p-2"
           {...handleProps}
         >
           <GripVertical className="h-4 w-4" aria-hidden="true" />
         </button>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm leading-tight font-medium">
+          <h3 className="line-clamp-2 text-sm leading-snug font-medium">
             <Link href={`/applications/${card.id}`} className="hover:underline">
               {card.title}
             </Link>
           </h3>
-          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
             <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
             {card.company}
           </p>
         </div>
 
         {card.score !== null ? (
-          <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-sm font-semibold text-primary tabular-nums">
+            <span className="sr-only">Match score </span>
             {Math.round(card.score)}
           </span>
         ) : null}
@@ -260,7 +273,7 @@ function CardBody({
         ) : null}
         {salary ? <span>{salary}</span> : null}
         {card.appliedAt ? (
-          <span>applied {formatDistanceToNowStrict(card.appliedAt)} ago</span>
+          <span>Applied {formatDistanceToNowStrict(card.appliedAt)} ago</span>
         ) : null}
       </p>
 
@@ -268,7 +281,7 @@ function CardBody({
         <p
           className={cn(
             "flex items-start gap-1 text-xs",
-            card.overdue ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground",
+            card.overdue ? "text-warning" : "text-muted-foreground",
           )}
         >
           {card.overdue ? (
@@ -284,7 +297,7 @@ function CardBody({
           value={card.stage}
           onValueChange={(value) => onMove(card.id, value as ApplicationStage, card.stage)}
         >
-          <SelectTrigger className="h-7 flex-1 text-xs" aria-label={`Stage for ${card.title}`}>
+          <SelectTrigger className="h-8 flex-1 text-xs" aria-label={`Stage for ${card.title}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -302,7 +315,7 @@ function CardBody({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open the posting for ${card.title}`}
-            className="rounded p-1.5 text-muted-foreground hover:bg-muted"
+            className="rounded p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:p-3"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
@@ -310,7 +323,7 @@ function CardBody({
       </div>
 
       {card.jobId === null ? (
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" className="font-normal">
           Added by hand
         </Badge>
       ) : null}

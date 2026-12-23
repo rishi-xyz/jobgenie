@@ -1,7 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { STAGE_ACCENTS, STAGE_LABELS } from "@/components/applications/stage-meta";
+import { STAGE_LABELS } from "@/components/applications/stage-meta";
 import { BOARD_STAGES, type FunnelStats } from "@/server/applications/query";
-import { cn } from "@/lib/utils";
 
 /**
  * The funnel.
@@ -18,11 +17,11 @@ export function FunnelStatsPanel({ stats }: { stats: FunnelStats }) {
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">Your funnel</h2>
           <p className="text-sm text-muted-foreground">
-            {stats.active} active · {stats.rejected} rejected · {stats.withdrawn} withdrawn
+            {stats.active} active, {stats.rejected} rejected, {stats.withdrawn} withdrawn
           </p>
         </div>
 
@@ -36,17 +35,19 @@ export function FunnelStatsPanel({ stats }: { stats: FunnelStats }) {
                 <span className="w-24 shrink-0 text-sm text-muted-foreground">
                   {STAGE_LABELS[stage]}
                 </span>
-                <div className="h-6 flex-1 overflow-hidden rounded bg-muted">
+                <div className="h-3 flex-1 overflow-hidden rounded-sm bg-muted">
                   <div
-                    className={cn("h-full rounded", STAGE_ACCENTS[stage])}
+                    className="h-full rounded-r-sm bg-primary"
                     // Relative to the widest stage, which is the funnel's own
                     // mouth: a bar chart against 100% would be five slivers.
                     style={{ width: `${Math.max((count / widest) * 100, count > 0 ? 4 : 0)}%` }}
                   />
                 </div>
-                <span className="w-10 shrink-0 text-right text-sm tabular-nums">{count}</span>
-                <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                  {index > 0 && conversion ? `${Math.round(conversion.rate * 100)}%` : ""}
+                <span className="w-8 shrink-0 text-right text-sm font-medium tabular-nums">
+                  {count}
+                </span>
+                <span className="w-20 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                  {index > 0 && conversion ? `${Math.round(conversion.rate * 100)}% went on` : ""}
                 </span>
               </div>
             );

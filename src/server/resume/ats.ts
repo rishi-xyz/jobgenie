@@ -17,8 +17,8 @@
  * is any good — and it is given this audit as context rather than being asked
  * to invent it.
  *
- * No "server-only" import: this is pure string work, and the resume editor
- * runs the same audit in the browser as you type.
+ * Reads the text that layout.ts makes of an uploaded PDF, which is close to
+ * what such a system would get out of the same file.
  */
 
 export type AtsCheckId =
@@ -76,11 +76,9 @@ const SECTION_SYNONYMS: Record<string, string[]> = {
 const DATE_RANGE =
   /(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*)?\d{4}\s*(?:-|–|—|to)\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*)?(?:\d{4}|present|current|now)/i;
 
-/** Markup an ATS either drops or mangles. */
+/** What comes out of a PDF when its text cannot be read back properly. */
 const UNPARSEABLE = [
-  { pattern: /^\s*\|.*\|\s*$/m, label: "a table" },
-  { pattern: /!\[[^\]]*\]\([^)]*\)/, label: "an image" },
-  { pattern: /<(img|table|svg|canvas)\b/i, label: "embedded HTML" },
+  { pattern: /\uFFFD/, label: "characters whose font does not say what they are" },
   { pattern: /[─-╿▀-▟]/, label: "box-drawing characters" },
 ];
 
@@ -129,8 +127,7 @@ function headings(markdown: string): string[] {
   const found: string[] = [];
 
   for (const line of markdown.split("\n")) {
-    // Markdown headings, and the bare-line-in-capitals style people type in
-    // Word and paste in here.
+    // Headings found by layout.ts, and the bare-line-in-capitals style.
     const hash = /^#{1,6}\s+(.+?)\s*$/.exec(line);
     if (hash) {
       found.push(hash[1].toLowerCase());
@@ -257,15 +254,15 @@ export function auditResume(markdown: string): AtsAudit {
     },
     {
       id: "parseable",
-      label: "No tables or images",
-      // An empty document contains no tables either, and scoring it 12/100 for
+      label: "Text a parser can read",
+      // An empty document has no broken characters either, and scoring it 12/100 for
       // that is a number with no meaning behind it.
       passed: words.length > 0 && unparseable.length === 0,
       detail:
         words.length === 0
           ? "There is nothing here to parse."
           : unparseable.length === 0
-            ? "Plain text throughout"
+            ? "All of it came out as text"
             : `Contains ${unparseable.map((rule) => rule.label).join(", ")}, which parsers drop or scramble.`,
       weight: 0.12,
       severity: "HIGH",

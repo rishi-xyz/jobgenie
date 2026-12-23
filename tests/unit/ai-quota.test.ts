@@ -82,7 +82,7 @@ describe("per-feature daily shares", () => {
     const { FEATURE_CONFIG } = await import("@/server/ai/models");
 
     // The point of the sub-limit: a single resume roast must not be able to
-    // spend everything before a cover letter is written.
+    // spend everything before an interview is practised.
     for (const [feature, config] of Object.entries(FEATURE_CONFIG)) {
       expect(config.dailyShare, feature).toBeGreaterThan(0);
       expect(config.dailyShare, feature).toBeLessThanOrEqual(0.5);

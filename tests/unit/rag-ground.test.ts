@@ -4,7 +4,6 @@ import {
   budgetChunks,
   citationHref,
   formatExcerpts,
-  linkCitations,
   mergeGroundings,
   toCitations,
   type Grounding,
@@ -23,9 +22,9 @@ import type { RetrievedChunk } from "@/server/rag/retrieve";
 function chunk(overrides: Partial<RetrievedChunk> & { chunkId: string }): RetrievedChunk {
   return {
     documentId: `doc-${overrides.chunkId}`,
-    kind: "RESUME",
-    refId: "resume-1",
-    title: "Resume",
+    kind: "LEARNING_ITEM",
+    refId: "item-1",
+    title: "Guide",
     position: 0,
     text: "some text",
     tokenCount: 100,
@@ -69,7 +68,7 @@ describe("budgetChunks", () => {
   });
 
   it("caps how much one document can contribute", () => {
-    // Five chunks of one resume section say one thing five times.
+    // Five chunks of one section say one thing five times.
     const chosen = budgetChunks(
       [
         chunk({ chunkId: "a1", documentId: "same", tokenCount: 10 }),
@@ -92,8 +91,7 @@ describe("budgetChunks", () => {
 });
 
 describe("citationHref", () => {
-  it("links a resume into the app and a posting out to its source", () => {
-    expect(citationHref({ kind: "RESUME", refId: "r1", meta: null })).toBe("/resume");
+  it("links an insight into the app and a posting out to its source", () => {
     expect(
       citationHref({ kind: "JOB", refId: "j1", meta: { url: "https://example.com/job" } }),
     ).toBe("https://example.com/job");
@@ -111,7 +109,7 @@ describe("citationHref", () => {
 
 describe("toCitations and formatExcerpts", () => {
   const chunks = [
-    chunk({ chunkId: "c1", title: "Resume — Dana", text: "Ran a Kubernetes platform." }),
+    chunk({ chunkId: "c1", title: "Guide — Kubernetes", text: "Ran a Kubernetes platform." }),
     chunk({
       chunkId: "c2",
       kind: "JOB",
@@ -144,46 +142,8 @@ describe("toCitations and formatExcerpts", () => {
     const citations = toCitations(chunks);
     const excerpts = formatExcerpts(chunks, citations);
 
-    expect(excerpts[0]).toBe("[S1] Resume — Dana\nRan a Kubernetes platform.");
+    expect(excerpts[0]).toBe("[S1] Guide — Kubernetes\nRan a Kubernetes platform.");
     expect(excerpts[1]).toBe("[S2] Platform Engineer\nYou will own the Terraform modules.");
-  });
-});
-
-describe("linkCitations", () => {
-  const citations = toCitations([
-    chunk({ chunkId: "c1", title: "Resume" }),
-    chunk({ chunkId: "c2", kind: "JOB", title: "Job", meta: { url: "https://example.com/job" } }),
-  ]);
-
-  it("turns a marker the model used into a link", () => {
-    expect(linkCitations("I ran a platform [S1].", citations)).toBe(
-      "I ran a platform [S1](/resume).",
-    );
-    expect(linkCitations("The role wants Terraform [S2].", citations)).toBe(
-      "The role wants Terraform [S2](https://example.com/job).",
-    );
-  });
-
-  it("removes a marker the model invented", () => {
-    // Rendering [S7] as a chip when three sources exist would present a
-    // fabricated citation as a real one — worse than no citation.
-    expect(linkCitations("I led the migration [S7].", citations)).toBe("I led the migration.");
-  });
-
-  it("leaves a marker unlinked when its source has no url", () => {
-    const unlinkable = toCitations([chunk({ chunkId: "c3", kind: "JOB", title: "Job", meta: {} })]);
-    expect(linkCitations("As described [S1].", unlinkable)).toBe("As described [S1].");
-  });
-
-  it("leaves text with no markers alone", () => {
-    const text = "Dear hiring manager,\n\nI am writing about the platform role.";
-    expect(linkCitations(text, citations)).toBe(text);
-  });
-
-  it("handles several markers in one sentence", () => {
-    expect(linkCitations("Both [S1] and [S2] matter, unlike [S9].", citations)).toBe(
-      "Both [S1](/resume) and [S2](https://example.com/job) matter, unlike.",
-    );
   });
 });
 
@@ -200,7 +160,7 @@ describe("mergeGroundings", () => {
 
   it("re-labels the combined list S1..Sn", () => {
     const merged = mergeGroundings(
-      grounding([chunk({ chunkId: "a", title: "Resume" })]),
+      grounding([chunk({ chunkId: "a", title: "Guide" })]),
       grounding([chunk({ chunkId: "b", kind: "JOB", title: "Job" })]),
     );
 
@@ -210,7 +170,7 @@ describe("mergeGroundings", () => {
   });
 
   it("keeps the first occurrence of a chunk both retrievals found", () => {
-    const shared = chunk({ chunkId: "shared", title: "Resume" });
+    const shared = chunk({ chunkId: "shared", title: "Guide" });
     const merged = mergeGroundings(grounding([shared]), grounding([shared]));
 
     expect(merged.chunks).toHaveLength(1);

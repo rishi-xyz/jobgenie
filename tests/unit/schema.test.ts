@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { entrySchema, onboardingSchema } from "@/lib/schema";
+import { onboardingSchema } from "@/lib/schema";
 
 /**
- * These assert the two validation bugs fixed during the zod 4 migration, so a
+ * These assert the validation bugs fixed during the zod 4 migration, so a
  * regression fails the suite rather than resurfacing in the UI.
  */
 describe("onboardingSchema", () => {
@@ -42,25 +42,5 @@ describe("onboardingSchema", () => {
         }).success,
       ).toBe(false);
     }
-  });
-});
-
-describe("entrySchema", () => {
-  const base = {
-    title: "Engineer",
-    organization: "Acme",
-    startDate: "2020-01",
-    description: "Did things",
-  };
-
-  it("requires an endDate unless the entry is current", () => {
-    expect(entrySchema.safeParse({ ...base, current: false }).success).toBe(false);
-    expect(entrySchema.safeParse({ ...base, current: true }).success).toBe(true);
-    expect(entrySchema.safeParse({ ...base, endDate: "2022-01" }).success).toBe(true);
-  });
-
-  it("defaults current to false on output", () => {
-    const parsed = entrySchema.parse({ ...base, endDate: "2022-01" });
-    expect(parsed.current).toBe(false);
   });
 });

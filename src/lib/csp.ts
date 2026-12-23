@@ -19,7 +19,6 @@
  *    recharts do the same; a nonce cannot cover a style attribute, so a strict
  *    style-src would break the UI. Style injection is a far weaker foothold
  *    than script, which is what this policy locks down.
- *  - img-src: OAuth avatars, rendered as plain <img> from the providers.
  *  - media-src blob: the spoken interview plays its synthesised questions from
  *    a blob URL.
  *  - frame-ancestors 'none': the modern form of X-Frame-Options: DENY, which
@@ -46,13 +45,7 @@ export function buildCsp(nonce: string, { dev = false }: CspOptions = {}): strin
       ...(dev ? ["'unsafe-eval'"] : []),
     ],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": [
-      "'self'",
-      "data:",
-      "blob:",
-      "https://*.googleusercontent.com",
-      "https://avatars.githubusercontent.com",
-    ],
+    "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'"],
     "media-src": ["'self'", "blob:"],
     "connect-src": ["'self'"],

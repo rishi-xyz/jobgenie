@@ -45,24 +45,10 @@ const nextConfig: NextConfig = {
   // Generates types for route literals so a typo'd <Link href> fails the build.
   typedRoutes: true,
 
-  images: {
-    remotePatterns: [
-      // OAuth profile pictures. The User.imageUrl column already stores these,
-      // but next/image would have refused to render them: there was no
-      // remotePatterns entry at all.
-      { protocol: "https", hostname: "lh3.googleusercontent.com" },
-      { protocol: "https", hostname: "avatars.githubusercontent.com" },
-      // Company logos from the job feeds are stored (Job.companyLogo) but not
-      // rendered. Rendering them through next/image needs their hosts here,
-      // and src/lib/csp.ts's img-src needs them too.
-    ],
-  },
-
-  experimental: {
-    serverActions: {
-      // Resume and job-description payloads are larger than the 1MB default.
-      bodySizeLimit: "4mb",
-    },
+  // The PDF reader runs as its own Node process (src/server/resume/pdf), so
+  // the build cannot see that these files are needed.
+  outputFileTracingIncludes: {
+    "/api/resume/*": ["./src/server/resume/pdf/extract-child.mjs", "./node_modules/unpdf/**/*"],
   },
 
   async headers() {

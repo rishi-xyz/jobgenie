@@ -19,13 +19,13 @@ export const STAGE_LABELS: Record<ApplicationStage, string> = {
 };
 
 export const STAGE_ACCENTS: Record<ApplicationStage, string> = {
-  SAVED: "bg-slate-500",
-  APPLIED: "bg-sky-500",
-  SCREEN: "bg-violet-500",
-  INTERVIEW: "bg-amber-500",
-  OFFER: "bg-emerald-500",
-  REJECTED: "bg-rose-500",
-  WITHDRAWN: "bg-zinc-500",
+  SAVED: "bg-blush",
+  APPLIED: "bg-cobalt",
+  SCREEN: "bg-mulberry",
+  INTERVIEW: "bg-tangerine",
+  OFFER: "bg-jade",
+  REJECTED: "bg-destructive",
+  WITHDRAWN: "bg-muted-foreground",
 };
 
 export const ALL_STAGES: ApplicationStage[] = [

@@ -33,7 +33,7 @@ const STAGES = [
   "WITHDRAWN",
 ] as const;
 
-export const manualApplicationSchema = z.object({
+const manualApplicationSchema = z.object({
   title: z.string().trim().min(1, "What is the role called?").max(300),
   company: z.string().trim().min(1, "Which company?").max(200),
   url: z
@@ -120,7 +120,7 @@ export async function addManualApplication(input: ManualApplicationInput): Promi
   return application;
 }
 
-export const applicationDetailsSchema = z.object({
+const applicationDetailsSchema = z.object({
   notes: z.string().trim().max(10_000).nullish(),
   nextAction: z.string().trim().max(300).nullish(),
   /** An ISO date from a date input, or null to clear the reminder. */

@@ -11,15 +11,19 @@
  * what gets persisted to AiRequestLog.errorCode, so failures stay queryable.
  */
 
+import { APICallError, RetryError } from "ai";
+
 export type AiErrorCode =
   | "QUOTA_EXCEEDED"
   | "NO_PROVIDER"
+  | "OWN_KEY_REQUIRED"
   | "INPUT_BLOCKED"
   | "OUTPUT_BLOCKED"
   | "INVALID_OUTPUT"
   | "PROVIDER_ERROR"
   | "TIMEOUT"
   | "INVALID_KEY"
+  | "KEY_REJECTED"
   | "EMBEDDING_FAILED"
   | "SPEECH_FAILED";
 
@@ -73,6 +77,13 @@ export class NoProviderError extends AiError {
     "No AI provider is available right now. Add your own API key in Settings to continue.";
 }
 
+/** The feature costs too much for the shared allowance, and the user has no key. */
+export class OwnKeyRequiredError extends AiError {
+  readonly code = "OWN_KEY_REQUIRED" as const;
+  readonly userMessage =
+    "An interview from your resume runs on your own API key, because it uses far more tokens than the shared allowance is meant for. Add a key in Settings to start one.";
+}
+
 /** Input tripped a guardrail: moderation, or a length cap. */
 export class InputBlockedError extends AiError {
   readonly code = "INPUT_BLOCKED" as const;
@@ -124,15 +135,56 @@ export class InvalidOutputError extends AiError {
 /** Every provider in the fallback chain failed. */
 export class ProviderError extends AiError {
   readonly code = "PROVIDER_ERROR" as const;
-  readonly userMessage = "The AI provider is unavailable right now. Please try again shortly.";
 
   constructor(
     message: string,
     readonly attempts: { provider: string; model: string; error: string }[] = [],
+    /** The user's own key was refused for lack of credit, which waiting will not fix. */
+    readonly outOfCredit = false,
     options?: { cause?: unknown },
   ) {
     super(message, options);
   }
+
+  get userMessage(): string {
+    if (!this.outOfCredit) {
+      return "The AI provider is unavailable right now. Please try again shortly.";
+    }
+    // More than one attempt means the free models were tried after the refusal.
+    return this.attempts.length > 1
+      ? "Your API key has no credit, and the free models are busy right now. Try again in a minute, or add credit with your provider."
+      : "Your API key has no credit left. Add credit with your provider, or raise the key's spending limit.";
+  }
+}
+
+/** The user's own key worked when it was saved, and the provider refuses it now. */
+export class KeyRejectedError extends AiError {
+  readonly code = "KEY_REJECTED" as const;
+  readonly userMessage =
+    "Your API key was refused by its provider. It has expired or been revoked. Replace it in Settings.";
+}
+
+/** Whether a provider refused the key itself. */
+export function isKeyRejected(error: unknown): boolean {
+  const source = RetryError.isInstance(error) ? error.lastError : error;
+  return APICallError.isInstance(source) && source.statusCode === 401;
+}
+
+/**
+ * Whether a provider refused a call because the key cannot pay for it.
+ *
+ * OpenRouter answers 402 for an empty balance and 403 "Key limit exceeded" for
+ * a key whose own spending limit is used up. OpenAI answers 429 with
+ * `insufficient_quota`, which would otherwise look like ordinary rate limiting.
+ */
+export function isOutOfCredit(error: unknown): boolean {
+  // The SDK wraps the provider's error once it has retried it.
+  const source = RetryError.isInstance(error) ? error.lastError : error;
+  if (!APICallError.isInstance(source)) return false;
+  if (source.statusCode === 402) return true;
+  const detail = `${source.message} ${source.responseBody ?? ""}`;
+  if (source.statusCode === 403) return /key limit exceeded/i.test(detail);
+  return source.statusCode === 429 && detail.includes("insufficient_quota");
 }
 
 export class AiTimeoutError extends AiError {

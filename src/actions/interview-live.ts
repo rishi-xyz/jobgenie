@@ -2,21 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 
-import { log } from "@/lib/logger";
 import { interviewSetupSchema } from "@/lib/schema";
 import { requireUserForAction } from "@/server/auth/require-user";
 import { aiResult, type AiActionResult } from "@/server/ai/result";
+import { beginInterview } from "@/server/interview/begin";
 import {
   abandonSession,
   activeSession,
   finishSession,
   listSessions,
   loadSession,
-  startSession,
   type InterviewSessionView,
 } from "@/server/interview/session";
-
-const logger = log("interview-live");
 
 /**
  * The spoken interview's text-shaped operations.
@@ -57,30 +54,7 @@ export async function startInterview(
   }
 
   return aiResult(async () => {
-    /**
-     * One active session at a time. Two live interviews for one user would
-     * compete for the same daily allowance and the UI has nowhere to show the
-     * second, so the older one is closed rather than left to be swept an hour
-     * later.
-     */
-    const existing = await activeSession(user.id);
-    if (existing) {
-      await abandonSession(user.id, existing.id);
-      logger.info({ sessionId: existing.id }, "abandoned previous active session");
-    }
-
-    const session = await startSession({
-      userId: user.id,
-      role: parsed.data.role,
-      category: parsed.data.category,
-      difficulty: parsed.data.difficulty,
-      jobId: parsed.data.jobId ?? null,
-      plannedTurns: parsed.data.plannedTurns,
-      industry: user.profile?.industry ?? null,
-      industrySlug: user.profile?.industrySlug ?? null,
-      skills: user.profile?.skills ?? [],
-    });
-
+    const session = await beginInterview(user, parsed.data);
     revalidatePath("/interview");
     return session;
   });

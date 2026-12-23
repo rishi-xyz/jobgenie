@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/globals/page-header";
 import Quiz from "@/components/interview/quiz";
 import { requireUser } from "@/server/auth/require-user";
 
@@ -11,23 +9,12 @@ export default async function MockInterviewPage() {
   await requireUser("/interview/mock");
 
   return (
-    <div className="container mx-auto space-y-4 py-6">
-      <div className="mx-2 flex flex-col space-y-2">
-        <Link href="/interview">
-          <Button variant="link" className="gap-2 pl-0">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Interview Preparation
-          </Button>
-        </Link>
-
-        <div>
-          <h1 className="gradient-title text-6xl font-bold">Mock Interview</h1>
-          <p className="text-muted-foreground">
-            Test your knowledge with industry-specific questions
-          </p>
-        </div>
-      </div>
-
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        back={{ href: "/interview", label: "Interview prep" }}
+        title="Quiz"
+        description="Ten multiple-choice questions on your field, with an explanation for each."
+      />
       <Quiz />
     </div>
   );

@@ -177,21 +177,14 @@ describe("dates", () => {
 });
 
 describe("parseability", () => {
-  it("flags tables, images and embedded HTML", () => {
-    // These are the classic reasons a resume arrives at the far end empty.
-    expect(
-      check(`${GOOD}\n| Skill | Level |\n| --- | --- |\n| Go | 5 |`, "parseable").detail,
-    ).toContain("table");
-    expect(check(`${GOOD}\n![headshot](me.png)`, "parseable").detail).toContain("image");
-    expect(check(`${GOOD}\n<table><tr><td>Go</td></tr></table>`, "parseable").detail).toContain(
-      "HTML",
-    );
+  it("flags text that did not survive being read out of the PDF", () => {
+    // The classic reasons a resume arrives at the far end as noise.
+    expect(check(`${GOOD}\nSenior \uFFFD\uFFFDgineer`, "parseable").detail).toContain("font");
     expect(check(`${GOOD}\n┌──────────┐`, "parseable").detail).toContain("box-drawing");
   });
 
-  it("does not mistake a markdown link or a dash for markup", () => {
-    const audit = auditResume(`${GOOD}\nSee [my portfolio](https://jane.dev) — built in Astro.`);
-    expect(audit.checks.find((item) => item.id === "parseable")!.passed).toBe(true);
+  it("does not mistake a dash or an accent for damage", () => {
+    expect(check(`${GOOD}\nZoë Müller — São Paulo`, "parseable").passed).toBe(true);
   });
 });
 

@@ -446,7 +446,7 @@ function salaryComponent(candidate: MatchCandidate, job: MatchJob): Component | 
 /**
  * Scores one posting.
  *
- * `similarity` is the cosine similarity between the candidate's resume vector
+ * `similarity` is the cosine similarity between the candidate's profile vector
  * and the posting's nearest chunk, or null when either side is not indexed —
  * on the free embedding tier that is a normal state, not an error.
  */
@@ -511,7 +511,7 @@ function semanticComponent(similarity: number | null): Component | null {
   if (similarity === null) return null;
 
   /**
-   * Cosine similarity from `bge-m3` on real resume/posting pairs lands roughly
+   * Cosine similarity from `bge-m3` lands roughly
    * between 0.25 and 0.75; mapping that band onto 0-1 is what keeps the
    * component from being a near-constant 0.5 that moves nothing.
    */
@@ -519,10 +519,10 @@ function semanticComponent(similarity: number | null): Component | null {
 
   const detail =
     value > 0.75
-      ? "Your resume reads as a close match for this posting"
+      ? "Your profile reads as a close match for this posting"
       : value > 0.45
-        ? "Your resume overlaps with what this posting describes"
-        : "Your resume has little in common with this posting";
+        ? "Your profile overlaps with what this posting describes"
+        : "Your profile has little in common with this posting";
 
   return { kind: "SEMANTIC", value, detail };
 }

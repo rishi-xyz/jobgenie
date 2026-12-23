@@ -160,49 +160,6 @@ export const profileSettingsSchema = z.object({
 export type ProfileSettingsInput = z.input<typeof profileSettingsSchema>;
 export type ProfileSettingsOutput = z.output<typeof profileSettingsSchema>;
 
-export const contactSchema = z.object({
-  email: z.email("Invalid email address"),
-  mobile: z.string().optional(),
-  linkedin: z.string().optional(),
-  twitter: z.string().optional(),
-});
-
-export const entrySchema = z
-  .object({
-    title: z.string().min(1, "Title is required"),
-    organization: z.string().min(1, "Organization is required"),
-    startDate: z.string().min(1, "Start date is required"),
-    endDate: z.string().optional(),
-    description: z.string().min(1, "Description is required"),
-    current: z.boolean().default(false),
-  })
-  .refine((data) => data.current || Boolean(data.endDate), {
-    message: "End date is required unless this is your current position",
-    path: ["endDate"],
-  });
-
-export const resumeSchema = z.object({
-  contactInfo: contactSchema,
-  summary: z.string().min(1, "Professional summary is required"),
-  skills: z.string().min(1, "Skills are required"),
-  experience: z.array(entrySchema),
-  education: z.array(entrySchema),
-  projects: z.array(entrySchema),
-});
-
-export const coverLetterSchema = z.object({
-  companyName: z.string().min(1, "Company name is required"),
-  jobTitle: z.string().min(1, "Job title is required"),
-  jobDescription: z.string().min(1, "Job description is required"),
-  /**
-   * Set when the letter is being written for a posting from the board rather
-   * than for pasted text. It is what lets generation ground itself in the
-   * posting's own requirement passages and cite them (task 4.3), so it travels
-   * with the form rather than being re-derived from the company name.
-   */
-  jobId: z.string().optional(),
-});
-
 /**
  * Setting up a spoken interview.
  *
@@ -237,10 +194,5 @@ export const interviewSetupSchema = z.object({
 
 export type OnboardingInput = z.input<typeof onboardingSchema>;
 export type OnboardingOutput = z.output<typeof onboardingSchema>;
-export type EntryInput = z.input<typeof entrySchema>;
-export type EntryOutput = z.output<typeof entrySchema>;
-export type ResumeInput = z.input<typeof resumeSchema>;
-export type ResumeOutput = z.output<typeof resumeSchema>;
-export type CoverLetterInput = z.input<typeof coverLetterSchema>;
 export type InterviewSetupInput = z.input<typeof interviewSetupSchema>;
 export type InterviewSetupOutput = z.output<typeof interviewSetupSchema>;

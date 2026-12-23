@@ -1,8 +1,8 @@
 # JobGenie
 
 A career tool that does the unglamorous parts of a job hunt: it ingests real
-postings, scores them against your profile, tracks the applications, tears
-down your resume against a specific posting, and tells you what to learn next —
+postings, scores them against your profile, tracks the applications, roasts
+your resume, interviews you about it, and tells you what to learn next —
 each answer grounded in retrieved text and able to show its sources.
 
 Every AI feature runs through one gateway with quotas, moderation, structured
@@ -17,12 +17,11 @@ output and an audit trail, and works with no provider keys configured at all
   reasons and the missing skills spelled out
 - **Application tracker** — stages, next actions and an event trail per
   application
-- **Resume builder and teardown** — versioned markdown, ATS scoring, PDF
-  export, and a roast that cites the posting's own words
-- **Cover letters** — grounded in your resume and the posting, with citations
+- **Resume roast** — upload a PDF, get a scored opinion, the lines to fix and an
+  ATS check. Nothing about it is stored
 - **Interview prep** — RAG-grounded question sets, graded per answer, plus a
   **spoken interview** you answer out loud, where each question follows from
-  what you just said
+  what you just said. It can also start from your resume, on your own API key
 - **Learning** — skill gaps derived from the jobs you actually match, plus a
   plan and an industry digest
 - **BYOK** — bring your own provider key, stored AES-256-GCM encrypted, which
@@ -35,7 +34,7 @@ output and an audit trail, and works with no provider keys configured at all
 | Framework | Next.js 16.4 (App Router, Turbopack), React 19.3 |
 | Language | TypeScript 5.9, strict |
 | Database | PostgreSQL 18 + pgvector 0.8, Prisma 7.10 (Rust-free client, `pg` driver adapter) |
-| Auth | Better Auth 1.7 (email/password, Google, GitHub) |
+| Auth | Better Auth 1.7 (email and password) |
 | AI | Vercel AI SDK 7 over Cloudflare Workers AI and OpenRouter; per-user BYOK |
 | Retrieval | pgvector + Postgres full-text search, fused by rank, optional cross-encoder reranker |
 | UI | Tailwind CSS 4, Radix primitives, Recharts, next-themes |
@@ -74,8 +73,7 @@ bun run db:seed      # optional sample data
 Port 5433 is deliberate: it keeps the container clear of a system Postgres on
 5432. The test database is a separate container on 5435 (`bun run db:test:up`).
 
-Retrieval (grounding for cover letters, interviews and the resume review) is
-hybrid: a vector search and a full-text search, fused. The vector half needs
+Retrieval (grounding for interviews and the resume review) is hybrid: a vector search and a full-text search, fused. The vector half needs
 Cloudflare Workers AI credentials; without them, documents are still indexed
 and search runs on full text alone, so grounding works on a fresh clone. Index
 what is in the database with:
@@ -86,6 +84,24 @@ bun run cron:embeddings:backfill   # the 200 newest of each kind per run
 
 Adding the credentials later needs no re-index: `bun run cron:embeddings:repair`
 fills in the vectors that are missing.
+
+## Resume uploads
+
+A resume is untrusted input twice over: as a file, and as text a model reads.
+
+- **The file.** PDF only, 5 MB and 10 pages at most, checked by content and not
+  by name. It is parsed in a separate Node process (`src/server/resume/pdf`)
+  with no network, no environment and no file access beyond the parser itself,
+  and that process is killed at 10 seconds or 350 MB. A decompression bomb
+  costs its own upload and nothing else. The memory limit is measured through
+  `/proc`, so it applies on Linux; elsewhere only the time limit does.
+- **The text.** Invisible characters, unreadably small text and lines written to
+  an AI are cut, contact details are redacted, and the rest reaches the model
+  marked as data. No filter catches every injection, so the damage is bounded
+  too: the model has no tools, answers in a fixed schema, and does not set the
+  ATS part of the score.
+
+The upload rate limit is held in memory, so it is per server process.
 
 ## Development
 
@@ -105,11 +121,11 @@ bun run test:e2e         # Playwright; needs: bun run db:test:up
 ```
 
 The end-to-end suite builds and starts the production server itself, with
-nothing from your `.env`: placeholders stand in for the OAuth clients, sessions
-are written straight to the test database instead of going through a provider,
-and the server's outbound HTTP is pointed at a closed port, so no test can reach
-a real AI provider. That last part needs Node 24 or newer (`NODE_USE_ENV_PROXY`),
-and the suite refuses to start on anything older. First run:
+nothing from your `.env`: sessions are written straight to the test database
+instead of going through the form, and the server's outbound HTTP is pointed at
+a closed port, so no test can reach a real AI provider. That last part needs
+Node 24 or newer (`NODE_USE_ENV_PROXY`), and the suite refuses to start on
+anything older. First run:
 `bunx playwright install --only-shell chromium`.
 
 ## Building for Production
@@ -218,8 +234,8 @@ src/
 ├── app/
 │   ├── (auth)/              # sign-in
 │   ├── (platform)/          # dashboard, jobs, applications, resume,
-│   │                        # interview, ai-cover-letter, learn, settings
-│   └── api/                 # Better Auth handler, cron endpoints
+│   │                        # interview, learn, settings
+│   └── api/                 # Better Auth handler, cron, resume uploads
 ├── actions/                 # server actions — the only mutation path
 ├── server/
 │   ├── ai/                  # gateway: providers, quota, guardrails, prompts
@@ -228,7 +244,7 @@ src/
 │   ├── applications/        # tracker
 │   ├── learning/            # skill gaps, plans, digest
 │   ├── insights/            # industry insights
-│   ├── resume/              # ATS scoring
+│   ├── resume/              # sandboxed PDF reading, guards, ATS scoring
 │   ├── cron/                # the seven scheduled tasks
 │   └── auth/                # session helpers
 ├── components/              # UI, feature-first, ui/ holds the primitives

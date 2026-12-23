@@ -42,7 +42,7 @@ export function SourceAttribution({
       )}
     >
       {attribution.notice}
-      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
     </a>
   );
 }

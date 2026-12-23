@@ -8,7 +8,7 @@ import {
   type MatchJob,
   type MatchResult,
 } from "@/server/jobs/match";
-import { parseVectorLiteral, toVectorLiteral } from "@/server/rag/embed";
+import { embedQuery, toVectorLiteral } from "@/server/rag/embed";
 
 const logger = log("jobs:match");
 
@@ -41,43 +41,48 @@ export type UserMatchSummary = {
   userId: string;
   scored: number;
   written: number;
-  /** Null when the user has no indexed resume: scoring fell back to profile. */
-  usedResumeVector: boolean;
+  /** False when there was no embedding model: scored on the other five parts. */
+  usedProfileVector: boolean;
   topScore: number | null;
 };
 
 /**
- * The candidate's resume as one vector: the mean of its chunk embeddings.
+ * The candidate's profile as one vector: what they write about themselves,
+ * read the way a posting is.
  *
- * A single averaged vector rather than per-chunk comparison because a resume's
- * chunks are all about the same person, so the maximum over chunks is reached
- * by whichever chunk happens to be longest, not by the one that matters. The
- * mean is also one query and one comparison per posting instead of n×m.
- *
- * `AVG(vector)` is a pgvector aggregate, not something Prisma can express, and
- * `chunk.embedding` is `Unsupported("vector(1024)")` — Prisma can neither read
- * nor write it — so this is raw SQL of necessity.
+ * Embedded on each run rather than stored. It is a few dozen words, the
+ * embedder caches by content, and there is no copy to keep in step. Null when
+ * there is nothing to embed or no embedding model to do it, which leaves the
+ * other five parts of the score to carry it.
  */
-export async function resumeVector(userId: string): Promise<number[] | null> {
-  const rows = await client.$queryRaw<{ vector: string | null }[]>`
-    SELECT AVG(c.embedding)::text AS vector
-      FROM chunk c
-      JOIN document d ON d.id = c."documentId"
-     WHERE d.kind = 'RESUME'
-       AND d."userId" = ${userId}
-       AND c.embedding IS NOT NULL
-  `;
+export async function profileVector(profile: ProfileText): Promise<number[] | null> {
+  const text = [
+    profile.headline,
+    profile.targetRoles.join(", "),
+    profile.skills.length ? `Skills: ${profile.skills.join(", ")}` : null,
+    profile.bio,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  if (!text) return null;
 
-  const literal = rows[0]?.vector;
-  if (!literal) return null;
-
-  const vector = parseVectorLiteral(literal);
-  const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
-  // An all-zero mean would make every cosine distance undefined.
-  if (!Number.isFinite(norm) || norm === 0) return null;
-
-  return vector.map((value) => value / norm);
+  try {
+    return await embedQuery(text);
+  } catch (error) {
+    logger.info(
+      { err: error instanceof Error ? error.message : "unknown" },
+      "no profile vector, scoring without it",
+    );
+    return null;
+  }
 }
+
+type ProfileText = {
+  headline: string | null;
+  bio: string | null;
+  skills: string[];
+  targetRoles: string[];
+};
 
 /**
  * Cosine similarity between the candidate vector and each posting's nearest
@@ -85,7 +90,7 @@ export async function resumeVector(userId: string): Promise<number[] | null> {
  *
  * Nearest rather than average: a posting's chunks cover requirements, benefits
  * and the company boilerplate, and averaging them dilutes the requirements —
- * the only part a resume should be compared against.
+ * the only part a person should be compared against.
  */
 export async function jobSimilarities(
   vector: number[],
@@ -118,6 +123,8 @@ export async function computeMatchesForUser(
   const profile = await client.profile.findUnique({
     where: { userId },
     select: {
+      headline: true,
+      bio: true,
       skills: true,
       targetRoles: true,
       seniority: true,
@@ -131,7 +138,7 @@ export async function computeMatchesForUser(
 
   // Nothing to match against. Onboarding is what fills this in.
   if (!profile) {
-    return { userId, scored: 0, written: 0, usedResumeVector: false, topScore: null };
+    return { userId, scored: 0, written: 0, usedProfileVector: false, topScore: null };
   }
 
   const candidate: MatchCandidate = profile;
@@ -159,10 +166,10 @@ export async function computeMatchesForUser(
   });
 
   if (jobs.length === 0) {
-    return { userId, scored: 0, written: 0, usedResumeVector: false, topScore: null };
+    return { userId, scored: 0, written: 0, usedProfileVector: false, topScore: null };
   }
 
-  const vector = await resumeVector(userId);
+  const vector = await profileVector(profile);
   const similarities = vector
     ? await jobSimilarities(
         vector,
@@ -181,7 +188,7 @@ export async function computeMatchesForUser(
     userId,
     scored: results.length,
     written,
-    usedResumeVector: vector !== null,
+    usedProfileVector: vector !== null,
     topScore: results.reduce((best, result) => Math.max(best, result.score), 0),
   };
 }

@@ -6,13 +6,14 @@ import {
   IngestionSection,
   SummarySection,
 } from "@/components/admin/overview-sections";
+import { PageHeader } from "@/components/globals/page-header";
 import { getAdminOverview } from "@/server/admin/overview";
 import { requireAdmin } from "@/server/auth/require-user";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin · JobGenie",
+  title: "Admin | JobGenie",
   robots: { index: false, follow: false },
 };
 
@@ -30,17 +31,19 @@ export default async function AdminPage() {
   const overview = await getAdminOverview(now);
 
   return (
-    <div className="container mx-auto space-y-8 py-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
-        <p className="text-sm text-muted-foreground">
-          As of{" "}
-          <time dateTime={now.toISOString()}>
-            {now.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-          </time>
-          . Reload for fresh numbers.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Admin"
+        description={
+          <p>
+            As of{" "}
+            <time dateTime={now.toISOString()}>
+              {now.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+            </time>
+            . Reload for fresh numbers.
+          </p>
+        }
+      />
 
       <SummarySection overview={overview} />
       <IngestionSection ingestion={overview.ingestion} now={now} />

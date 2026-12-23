@@ -3,11 +3,11 @@ import "server-only";
 import { encode } from "gpt-tokenizer";
 
 import { env } from "@/env";
-import type { AiFeature, AiProvider } from "@/generated/prisma/enums";
+import type { AiProvider } from "@/generated/prisma/enums";
 import { client } from "@/lib/prisma";
 import { log } from "@/lib/logger";
 import { QuotaExceededError } from "@/server/ai/errors";
-import { FEATURE_CONFIG } from "@/server/ai/models";
+import { FEATURE_CONFIG, type AiFeature } from "@/server/ai/models";
 
 const logger = log("quota");
 
@@ -242,8 +242,8 @@ export async function refund(userId: string, amount: number): Promise<void> {
 /**
  * Records usage that was never reserved.
  *
- * The indexer (task 4.2) embeds on write — saving a resume, ingesting a job —
- * and must not fail because a cover letter spent the day's allowance. The
+ * The indexer (task 4.2) embeds on write, when a job is ingested, and
+ * must not fail because an interview spent the day's allowance. The
  * honest handling is to meter it without a pre-flight reservation: the tokens
  * land on the counter and the ledger, so the usage is visible and billed
  * against the day, but an embedding is never the call that gets refused.

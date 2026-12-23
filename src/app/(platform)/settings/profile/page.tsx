@@ -36,9 +36,9 @@ export default async function ProfileSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Profile</h2>
+        <h2 className="font-display text-xl font-bold">Profile</h2>
         <p className="text-sm text-muted-foreground">
-          These were fixed at onboarding and could not be changed afterwards. Now they can.
+          What job matching, interviews and learning know about you.
         </p>
       </div>
 

@@ -12,7 +12,7 @@ import type {
 import { createWorkersAI } from "workers-ai-provider";
 
 import { env } from "@/env";
-import type { AiFeature, AiProvider } from "@/generated/prisma/enums";
+import type { AiProvider } from "@/generated/prisma/enums";
 import { getDecryptedKey } from "@/server/ai/keys";
 import {
   EMBEDDING_BATCH_SIZE,
@@ -24,6 +24,7 @@ import {
   WORKERS_AI_RERANK_MODEL,
   WORKERS_AI_SPEECH_MODEL,
   WORKERS_AI_TRANSCRIBE_MODELS,
+  type AiFeature,
   type ModelSpec,
 } from "@/server/ai/models";
 
@@ -51,6 +52,12 @@ export type ResolvedModel = ModelSpec & {
   model: LanguageModel;
   /** True when the user's own credentials pay for this call. */
   byok: boolean;
+  /**
+   * Set on a leg to try only once an earlier one was refused for lack of
+   * credit. Free models may keep what they are sent, so a paying user's resume
+   * must not end up on one because of a timeout.
+   */
+  onlyWithoutCredit?: boolean;
 };
 
 /**
@@ -78,45 +85,48 @@ function openRouterProvider(apiKey: string) {
   });
 }
 
+/** OpenRouter's free models on the given key, with reasoning off (see models.ts). */
+function openRouterFreeLegs(
+  apiKey: string,
+  feature: AiFeature,
+  flags: Pick<ResolvedModel, "byok" | "onlyWithoutCredit">,
+): ResolvedModel[] {
+  const config = FEATURE_CONFIG[feature];
+  const openRouter = openRouterProvider(apiKey);
+  return OPENROUTER_FREE_MODELS.map((modelId) => ({
+    provider: "OPENROUTER",
+    modelId,
+    model: openRouter(modelId, { reasoning: { enabled: false, effort: "none" } }),
+    maxOutputTokens: config.maxOutputTokens,
+    temperature: config.temperature,
+    ...flags,
+  }));
+}
+
 /**
- * Builds the BYOK leg, if the user has a usable key for a provider we support.
+ * Builds the BYOK legs, if the user has a usable key for a provider we support.
  * Tried in preference order; the first key found wins.
  */
-async function resolveByok(userId: string, feature: AiFeature): Promise<ResolvedModel | null> {
+async function resolveByok(userId: string, feature: AiFeature): Promise<ResolvedModel[]> {
   const config = FEATURE_CONFIG[feature];
 
   // OpenRouter first: one key reaches the widest catalogue.
   const openRouterKey = await getDecryptedKey(userId, "OPENROUTER");
   if (openRouterKey) {
     const modelId = await preferredModelId(userId, "OPENROUTER", feature, OPENROUTER_BYOK_DEFAULT);
-    return {
-      provider: "OPENROUTER",
-      modelId,
-      model: openRouterProvider(openRouterKey)(modelId),
-      maxOutputTokens: config.maxOutputTokens,
-      temperature: config.temperature,
-      byok: true,
-    };
-  }
-
-  const googleKey = await getDecryptedKey(userId, "GOOGLE");
-  if (googleKey) {
-    const modelId = await preferredModelId(userId, "GOOGLE", feature, "gemini-2.5-flash");
-    // Google's OpenAI-compatible endpoint is used rather than @ai-sdk/google,
-    // so BYOK needs no extra provider package.
-    const google = createOpenAICompatible({
-      name: "google",
-      baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-      apiKey: googleKey,
-    });
-    return {
-      provider: "GOOGLE",
-      modelId,
-      model: google(modelId),
-      maxOutputTokens: config.maxOutputTokens,
-      temperature: config.temperature,
-      byok: true,
-    };
+    return [
+      {
+        provider: "OPENROUTER",
+        modelId,
+        model: openRouterProvider(openRouterKey)(modelId),
+        maxOutputTokens: config.maxOutputTokens,
+        temperature: config.temperature,
+        byok: true,
+      },
+      // A key with no credit is valid, and is what a new OpenRouter account
+      // has. The default model costs money, but the free ones still answer.
+      ...openRouterFreeLegs(openRouterKey, feature, { byok: true, onlyWithoutCredit: true }),
+    ];
   }
 
   const openAiKey = await getDecryptedKey(userId, "OPENAI_COMPATIBLE");
@@ -127,22 +137,24 @@ async function resolveByok(userId: string, feature: AiFeature): Promise<Resolved
       baseURL: "https://api.openai.com/v1",
       apiKey: openAiKey,
     });
-    return {
-      provider: "OPENAI_COMPATIBLE",
-      modelId,
-      model: openai(modelId),
-      maxOutputTokens: config.maxOutputTokens,
-      temperature: config.temperature,
-      byok: true,
-    };
+    return [
+      {
+        provider: "OPENAI_COMPATIBLE",
+        modelId,
+        model: openai(modelId),
+        maxOutputTokens: config.maxOutputTokens,
+        temperature: config.temperature,
+        byok: true,
+      },
+    ];
   }
 
-  return null;
+  return [];
 }
 
 /**
  * Honours a per-feature model override from UserProviderKey.modelPreferences,
- * e.g. `{ "COVER_LETTER": "anthropic/claude-opus-4.5" }`, falling back to the
+ * e.g. `{ "RESUME_ROAST": "anthropic/claude-opus-4.5" }`, falling back to the
  * provider's default. Shaped as Json in the schema because the valid model ids
  * are the provider's business, not ours.
  */
@@ -185,24 +197,7 @@ function resolveShared(feature: AiFeature): ResolvedModel[] {
   }
 
   if (env.OPENROUTER_API_KEY) {
-    const openRouter = openRouterProvider(env.OPENROUTER_API_KEY);
-    // Two free models, because any single one can be withdrawn or rate
-    // limited without notice.
-    const modelIds =
-      config.tier === "fast"
-        ? [OPENROUTER_FREE_MODELS.small, OPENROUTER_FREE_MODELS.balanced]
-        : [OPENROUTER_FREE_MODELS.balanced, OPENROUTER_FREE_MODELS.reasoning];
-
-    for (const modelId of modelIds) {
-      chain.push({
-        provider: "OPENROUTER",
-        modelId,
-        model: openRouter(modelId),
-        maxOutputTokens: config.maxOutputTokens,
-        temperature: config.temperature,
-        byok: false,
-      });
-    }
+    chain.push(...openRouterFreeLegs(env.OPENROUTER_API_KEY, feature, { byok: false }));
   }
 
   return chain;
@@ -220,7 +215,7 @@ export async function resolveModel(userId: string, feature: AiFeature): Promise<
   const chain: ResolvedModel[] = [];
 
   const byok = await resolveByok(userId, feature);
-  if (byok) chain.push(byok);
+  chain.push(...byok);
 
   chain.push(...resolveShared(feature));
   return chain;

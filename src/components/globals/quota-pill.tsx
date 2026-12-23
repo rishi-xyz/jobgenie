@@ -9,7 +9,7 @@ import { getQuotaStatus } from "@/server/ai/quota";
  * The daily allowance, in the app shell (task 6.1).
  *
  * The settings page has carried a full quota card since task 3.3, which is the
- * wrong place for it: nobody visits settings before generating a cover letter,
+ * wrong place for it: nobody visits settings before starting an interview,
  * so the first a user learned of the cap was a feature refusing to run. The
  * number belongs where they are when they spend it.
  *

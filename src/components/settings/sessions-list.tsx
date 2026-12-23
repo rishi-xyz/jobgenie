@@ -108,8 +108,8 @@ export function SessionsList({ sessions }: { sessions: SessionSummary[] }) {
                   {session.current ? <Badge variant="secondary">This device</Badge> : null}
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {session.ipAddress ? `${session.ipAddress} · ` : ""}
                   Signed in {formatter.format(session.createdAt)}
+                  {session.ipAddress ? ` from ${session.ipAddress}` : ""}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Expires {formatter.format(session.expiresAt)}

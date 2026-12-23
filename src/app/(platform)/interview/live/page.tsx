@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { PageHeader } from "@/components/globals/page-header";
 import LiveInterview from "@/components/interview/live-interview";
-import { Button } from "@/components/ui/button";
 import { client } from "@/lib/prisma";
 import { requireOnboardedUser } from "@/server/auth/require-user";
 import { activeSession } from "@/server/interview/session";
 
 export const metadata: Metadata = {
-  title: "Spoken interview · JobGenie",
+  title: "Spoken interview | JobGenie",
   description: "A mock interview you answer out loud, scored answer by answer.",
 };
 
@@ -43,26 +42,19 @@ export default async function LiveInterviewPage({
 
   const session = await activeSession(user.id);
 
-  const defaultRole =
-    job?.title ??
-    [user.profile?.seniority, user.profile?.industry].filter(Boolean).join(" ").trim() ??
-    "";
+  const defaultRole = job?.title ?? user.profile?.targetRoles[0] ?? "";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="gradient-title text-4xl font-bold">Spoken interview</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {job
-              ? `Practising for ${job.title} at ${job.company}.`
-              : "Answer out loud. Each question follows from what you just said."}
-          </p>
-        </div>
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/interview">Back to interview prep</Link>
-        </Button>
-      </div>
+      <PageHeader
+        back={{ href: "/interview", label: "Interview prep" }}
+        title="Spoken interview"
+        description={
+          job
+            ? `Practising for ${job.title} at ${job.company}.`
+            : "Answer out loud. Each question follows from what you just said."
+        }
+      />
 
       <LiveInterview
         initialSession={session}

@@ -23,9 +23,9 @@ export default async function ModelSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">AI &amp; models</h2>
+        <h2 className="font-display text-xl font-bold">AI usage and keys</h2>
         <p className="text-sm text-muted-foreground">
-          Where your generations run, and what they cost you.
+          What you have used today, and how to use your own key instead.
         </p>
       </div>
 

@@ -26,13 +26,13 @@ export default function LiveSessionsCard({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-4">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Mic className="size-5" aria-hidden />
               Spoken interview
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="mt-1.5">
               Answer out loud and the interviewer follows up on what you said. Scored answer by
               answer, with a debrief at the end.
             </CardDescription>
@@ -41,14 +41,15 @@ export default function LiveSessionsCard({
             <Link href="/interview/live">
               {sessions.some((session) => session.status === "ACTIVE")
                 ? "Continue interview"
-                : "Start one"}
+                : "Start interview"}
             </Link>
           </Button>
         </div>
       </CardHeader>
 
       {completed.length > 0 ? (
-        <CardContent>
+        <CardContent className="border-t pt-4">
+          <h3 className="mb-1 text-sm font-medium">Past interviews</h3>
           <ul className="divide-y">
             {completed.slice(0, 5).map((session) => (
               <li key={session.id} className="flex items-center justify-between gap-3 py-2">
@@ -58,8 +59,9 @@ export default function LiveSessionsCard({
                     {session.startedAt.toLocaleDateString("en-GB", {
                       day: "numeric",
                       month: "short",
-                    })}{" "}
-                    · {session.category.toLowerCase().replace("_", " ")} ·{" "}
+                    })}
+                    , {session.category.toLowerCase().replace("_", " ")},{" "}
+                    {session.fromResume ? "from your resume, " : ""}
                     {Math.floor(session._count.turns / 2)}{" "}
                     {Math.floor(session._count.turns / 2) === 1 ? "question" : "questions"}
                   </p>

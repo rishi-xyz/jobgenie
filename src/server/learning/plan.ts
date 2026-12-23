@@ -48,7 +48,7 @@ function meetsDemand(gap: SkillDemand, sampleSize: number): boolean {
  *
  * Three very different situations, and telling a user "nothing to learn" for
  * all three is how a feature loses their trust: no matches to count from, a
- * resume that already covers what the market asks, and a sample too thin for
+ * profile that already covers what the market asks, and a sample too thin for
  * any one gap to be worth an evening are each answered differently.
  */
 export type EmptyReason = "no-matches" | "covered" | "thin-demand" | "no-resources";

@@ -1,4 +1,4 @@
-import { Briefcase, BookOpen, FileText, Newspaper, TrendingUp } from "lucide-react";
+import { Briefcase, BookOpen, Newspaper, TrendingUp, type LucideIcon } from "lucide-react";
 
 import type { Citation } from "@/server/rag/ground";
 import type { DocumentKind } from "@/generated/prisma/enums";
@@ -10,16 +10,14 @@ import { cn } from "@/lib/utils";
  *
  * Shown because a grounded answer and an invented one look identical on the
  * page. Naming the passages the model was given is the only way a user can
- * tell "this came from my resume" from "the model made this up", and it is
- * also how they notice that the resume it used is three versions old.
+ * tell "this came from the posting" from "the model made this up".
  *
  * Each chip links to its source and reveals its passage on hover or focus.
  * That passage used to live in a `title` attribute, which no touch user and no
  * keyboard user ever saw; it is now the tooltip primitive from task 6.2.
  */
 
-const ICONS: Record<DocumentKind, typeof FileText> = {
-  RESUME: FileText,
+const ICONS: Record<DocumentKind, LucideIcon> = {
   JOB: Briefcase,
   INDUSTRY_INSIGHT: TrendingUp,
   INDUSTRY_UPDATE: Newspaper,
@@ -39,8 +37,8 @@ export default function SourceChips({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        Grounded in {citations.length} {citations.length === 1 ? "source" : "sources"}
+      <p className="text-sm font-medium">
+        Based on {citations.length} {citations.length === 1 ? "source" : "sources"}
       </p>
       <ul className="flex flex-wrap gap-2">
         {citations.map((citation) => {

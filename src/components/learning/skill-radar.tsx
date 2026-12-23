@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { GapRadar } from "@/server/learning/gaps";
 
 /**
@@ -34,7 +35,7 @@ export function SkillRadar({ radar }: { radar: GapRadar }) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base">Skill demand</CardTitle>
         <CardDescription>
           Across {radar.sampleSize} postings you are matched against
@@ -42,21 +43,28 @@ export function SkillRadar({ radar }: { radar: GapRadar }) {
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-2">
+      <CardContent className="space-y-2.5">
         {rows.map((row) => (
           <div key={row.skill} className="flex items-center gap-3 text-sm">
-            <div className="w-36 shrink-0 truncate" title={row.skill}>
+            <div className="w-28 shrink-0 truncate sm:w-36" title={row.skill}>
+              <span className={row.covered ? "text-muted-foreground" : "font-medium"}>
+                {row.skill}
+              </span>
               {row.covered ? (
-                <Check className="mr-1 inline h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Check
+                  className="ml-1 inline size-3.5 text-success"
+                  role="img"
+                  aria-label="on your profile"
+                />
               ) : null}
-              <span className={row.covered ? "" : "font-medium"}>{row.skill}</span>
             </div>
 
-            <div className="h-2 flex-1 overflow-hidden rounded bg-muted">
+            <div className="h-2 flex-1 overflow-hidden rounded-sm bg-muted">
               <div
-                className={`h-full rounded ${
-                  row.covered ? "bg-emerald-500/60" : "bg-amber-500/80"
-                }`}
+                className={cn(
+                  "h-full rounded-r-sm",
+                  row.covered ? "bg-muted-foreground/40" : "bg-primary",
+                )}
                 style={{ width: `${(row.postings / max) * 100}%` }}
               />
             </div>
@@ -68,9 +76,8 @@ export function SkillRadar({ radar }: { radar: GapRadar }) {
         ))}
 
         <p className="pt-1 text-xs text-muted-foreground">
-          Green is covered by your resume or profile; amber is a gap. Coverage is matched against
-          your words, so a skill you have but never wrote down counts as a gap — because to a
-          recruiter it is one.
+          Bright bars are gaps. Grey bars with a tick are already on your profile. If you have a
+          skill that shows as a gap, add it in Settings.
         </p>
       </CardContent>
     </Card>

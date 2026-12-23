@@ -26,31 +26,13 @@ export const env = createEnv({
 
     // ---- Auth ------------------------------------------------------------
     // Better Auth's conventional names. The pre-rebuild NextAuth code called
-    // them NEXT_AUTH_SECRET / GOOGLE_SECRET, which contradicted the README.
+    // it NEXT_AUTH_SECRET, which contradicted the README.
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, "must be >= 32 chars; generate with: openssl rand -base64 32"),
     BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
 
-    GOOGLE_CLIENT_ID: z.string().min(1),
-    GOOGLE_CLIENT_SECRET: z.string().min(1),
-    GITHUB_CLIENT_ID: z.string().min(1),
-    GITHUB_CLIENT_SECRET: z.string().min(1),
-
     // ---- AI providers ----------------------------------------------------
-    /**
-     * No longer read by anything.
-     *
-     * It was required until task 3.7 moved the four features onto the gateway
-     * and deleted the last `new GoogleGenerativeAI(...)`. Gemini is now
-     * reachable only as a per-user BYOK provider, with the key coming from the
-     * encrypted vault rather than the environment. Kept optional so an
-     * existing .env does not fail validation; delete it from yours.
-     *
-     * @deprecated
-     */
-    GEMINI_API_KEY: z.string().min(1).optional(),
-
     /**
      * Cloudflare Workers AI — the shared free tier.
      *

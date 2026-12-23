@@ -76,19 +76,6 @@ enum EmploymentType {
   OTHER
 }
 
-enum CoverLetterStatus {
-  DRAFT
-  COMPLETED
-  ARCHIVED
-}
-
-enum CoverLetterTone {
-  PROFESSIONAL
-  ENTHUSIASTIC
-  CONCISE
-  STORYTELLING
-}
-
 enum QuizCategory {
   TECHNICAL
   BEHAVIOURAL
@@ -154,7 +141,6 @@ enum IndustryUpdateKind {
 
 enum DocumentKind {
   JOB
-  RESUME
   INDUSTRY_INSIGHT
   INDUSTRY_UPDATE
   LEARNING_ITEM
@@ -163,12 +149,16 @@ enum DocumentKind {
 enum AiProvider {
   WORKERS_AI
   OPENROUTER
+  /// Retired as a key option. Kept because old rows in the usage ledger still
+  /// name it; the migration that retired it deleted the stored keys.
   GOOGLE
   OPENAI_COMPATIBLE
 }
 
 enum AiFeature {
   INDUSTRY_INSIGHTS
+  /// Retired with cover letters and the resume builder. Kept because old rows in
+  /// the usage ledger still name them; src/server/ai/models.ts leaves them out.
   COVER_LETTER
   RESUME_IMPROVE
   RESUME_ROAST
@@ -224,8 +214,6 @@ model User {
 
   // --- application relations ---
   profile       Profile?
-  resumes       Resume[]
-  coverLetters  CoverLetter[]
   quizAttempts  QuizAttempt[]
   interviews    InterviewSession[]
   jobMatches    JobMatch[]
@@ -342,112 +330,6 @@ model Profile {
 }
 
 // ===========================================================================
-// Resumes
-// ===========================================================================
-
-model Resume {
-  id     String @id @default(cuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  title      String  @default("My resume")
-  /// Markdown, as rendered and exported.
-  content    String  @db.Text
-  /// The same resume as structured data, for ATS scoring and tailoring.
-  structured Json?
-  isPrimary  Boolean @default(false)
-
-  versions  ResumeVersion[]
-  analyses  ResumeAnalysis[]
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-
-  @@index([userId])
-  // "At most one primary resume per user" needs a PARTIAL unique index
-  //   UNIQUE (user_id) WHERE is_primary
-  // which Prisma cannot express: @@unique([userId, isPrimary]) would also
-  // forbid a second NON-primary resume, since (userId, false) must then be
-  // unique too. The partial index is created in migration SQL.
-  @@map("resume")
-}
-
-model ResumeVersion {
-  id       String @id @default(cuid())
-  resumeId String
-  resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-
-  version    Int
-  content    String   @db.Text
-  structured Json?
-  note       String?
-  createdAt  DateTime @default(now())
-
-  @@unique([resumeId, version])
-  @@index([resumeId])
-  @@map("resume_version")
-}
-
-/// The output of a resume roast. Replaces Resume.atsScore / Resume.feedback,
-/// two columns the old code never wrote to.
-model ResumeAnalysis {
-  id       String @id @default(cuid())
-  resumeId String
-  resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-
-  /// Optional target job the resume was scored against.
-  jobId String?
-  job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
-
-  overallScore  Int
-  atsScore      Int
-  /// Per-section grades, e.g. { summary: 7, experience: 4 }.
-  sections      Json
-  /// One-paragraph verdict.
-  verdict       String   @db.Text
-  /// The blunt version, when the Brutal tone is selected.
-  roast         String?  @db.Text
-  strengths     String[]
-  /// [{ severity, section, problem, fix, before, after }]
-  issues        Json
-  keywordGaps   String[]
-  model         String
-  promptVersion String?
-  tokensUsed    Int      @default(0)
-  createdAt     DateTime @default(now())
-
-  @@index([resumeId])
-  @@index([jobId])
-  @@map("resume_analysis")
-}
-
-// ===========================================================================
-// Cover letters
-// ===========================================================================
-
-model CoverLetter {
-  id     String @id @default(cuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  jobId String?
-  job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
-
-  companyName    String
-  jobTitle       String
-  jobDescription String?           @db.Text
-  content        String            @db.Text
-  tone           CoverLetterTone   @default(PROFESSIONAL)
-  status         CoverLetterStatus @default(DRAFT)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([userId])
-  @@index([jobId])
-  @@map("cover_letter")
-}
-
-// ===========================================================================
 // Interview prep
 //
 // QuizAttempt + QuizAnswer replace Assessment.questions Json[]. Storing the
@@ -535,6 +417,13 @@ model InterviewSession {
   /// How many questions this session is meant to run to. Bounded at creation
   /// because every turn is three model calls and the free allowance is small.
   plannedTurns Int @default(5)
+
+  /// Started from an uploaded resume. The file and its text are never stored:
+  /// they are read once, for the opening question and `focus`.
+  fromResume Boolean  @default(false)
+  /// What the interviewer means to ask about, one short topic per question,
+  /// so a session needs the resume only at the start. Emptied when it ends.
+  focus      String[] @default([])
 
   /// The TTS voice, kept so a resumed session does not change interviewer
   /// mid-conversation.
@@ -680,8 +569,6 @@ model Job {
 
   matches      JobMatch[]
   applications Application[]
-  coverLetters CoverLetter[]
-  analyses     ResumeAnalysis[]
   quizAttempts QuizAttempt[]
   interviews   InterviewSession[]
 
@@ -782,7 +669,7 @@ model LearningItem {
   @@map("learning_item")
 }
 
-/// A skill the user is missing, derived by diffing their profile and resume
+/// A skill the user is missing, derived by diffing their profile
 /// against the jobs they actually match.
 model SkillGap {
   id     String @id @default(cuid())
@@ -792,7 +679,7 @@ model SkillGap {
   skill        String
   /// 0-1: how often this skill appears in the user's matched jobs.
   importance   Float
-  /// 0-1, self-assessed or inferred from the resume.
+  /// 0-1, self-assessed or inferred.
   currentLevel Float?
   detectedAt   DateTime @default(now())
 
@@ -857,13 +744,13 @@ model Digest {
 // ===========================================================================
 
 /// A retrievable source document. `refId` points at the row it was derived
-/// from (a Job, Resume, LearningItem, ...) but is deliberately not a foreign
+/// from (a Job, LearningItem, ...) but is deliberately not a foreign
 /// key, so one table can index several kinds.
 model Document {
   id     String       @id @default(cuid())
   kind   DocumentKind
   refId  String
-  /// Set for user-private documents (resumes); null for shared corpora.
+  /// Set for user-private documents, of which there are none now; null for shared corpora.
   userId String?
   user   User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -972,7 +859,7 @@ model UserProviderKey {
   last4      String            @db.Char(4)
   status     ProviderKeyStatus @default(ACTIVE)
 
-  /// Optional per-feature model overrides, e.g. { COVER_LETTER: "..." }.
+  /// Optional per-feature model overrides, e.g. { RESUME_ROAST: "..." }.
   modelPreferences Json?
 
   lastUsedAt      DateTime?

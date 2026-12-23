@@ -12,7 +12,7 @@ const logger = log("guardrails");
 /**
  * Input and output guardrails.
  *
- * The previous code interpolated `jobDescription`, `bio` and `current` straight
+ * The original code interpolated `jobDescription`, `bio` and `current` straight
  * into template-literal prompts. A job description is attacker-controlled text
  * — anyone can paste one, and from task 5.1 the app ingests them from four
  * public feeds — so that was an unmitigated prompt-injection surface with no
@@ -34,7 +34,9 @@ const logger = log("guardrails");
 export function wrapUntrusted(label: string, text: string): string {
   const safe = text
     // Neutralise anything that looks like our own delimiters.
-    .replace(/<\/?untrusted_data[^>]*>/gi, "[removed]")
+    .replace(/<\s*\/?\s*untrusted_data[^>]*>/gi, "[removed]")
+    // And one left open, which a model would still read as the tag.
+    .replace(/<\s*\/?\s*untrusted_data/gi, "[removed]")
     // Strip ASCII control characters, which can hide instructions from a
     // human reviewer while the model still reads them.
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");

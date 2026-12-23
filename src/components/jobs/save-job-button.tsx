@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { saveJob } from "@/actions/jobs";
 import { Button } from "@/components/ui/button";
+import { STAGE_LABELS } from "@/components/applications/stage-meta";
 import type { ApplicationStage } from "@/generated/prisma/enums";
 
 /**
@@ -70,7 +71,7 @@ export function SaveJobButton({
       aria-pressed={saved}
     >
       <Icon className={pending ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
-      {tracked ? "Tracking" : saved ? "Saved" : "Save"}
+      {tracked ? STAGE_LABELS[stage] : saved ? "Saved" : "Save"}
     </Button>
   );
 }

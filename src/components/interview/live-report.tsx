@@ -35,16 +35,16 @@ export default function LiveReport({
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <CardTitle className="text-2xl">Interview debrief</CardTitle>
+              <CardTitle className="font-display text-2xl">Interview debrief</CardTitle>
               <CardDescription>
-                {session.role} · {answers.length} {answers.length === 1 ? "question" : "questions"}{" "}
+                {session.role}, {answers.length} {answers.length === 1 ? "question" : "questions"}{" "}
                 answered
               </CardDescription>
             </div>
             <div className="text-right">
               <p
                 className={cn(
-                  "text-4xl font-bold tabular-nums",
+                  "font-display text-4xl font-bold tabular-nums",
                   score >= 70 ? "text-primary" : score >= 40 ? "" : "text-destructive",
                 )}
               >
@@ -69,12 +69,9 @@ export default function LiveReport({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2 text-sm">
+            <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed marker:text-muted-foreground">
               {session.strengths.map((strength) => (
-                <li key={strength} className="flex gap-2">
-                  <span aria-hidden>·</span>
-                  <span>{strength}</span>
-                </li>
+                <li key={strength}>{strength}</li>
               ))}
             </ul>
           </CardContent>
@@ -88,12 +85,9 @@ export default function LiveReport({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2 text-sm">
+            <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed marker:text-muted-foreground">
               {session.improvements.map((improvement) => (
-                <li key={improvement} className="flex gap-2">
-                  <span aria-hidden>·</span>
-                  <span>{improvement}</span>
-                </li>
+                <li key={improvement}>{improvement}</li>
               ))}
             </ul>
           </CardContent>
@@ -101,9 +95,7 @@ export default function LiveReport({
       </div>
 
       <section className="space-y-4" aria-label="Answers and feedback">
-        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-          Answer by answer
-        </h2>
+        <h2 className="text-lg font-semibold">Answer by answer</h2>
 
         <ol className="space-y-4">
           {session.turns.map((turn, index) => {
@@ -111,7 +103,7 @@ export default function LiveReport({
             const question = session.turns[index - 1];
 
             return (
-              <li key={turn.id} className="space-y-2 rounded-lg border p-4">
+              <li key={turn.id} className="space-y-2 rounded-lg border bg-card p-4">
                 {question ? <p className="text-sm font-medium">{question.text}</p> : null}
                 <p className="text-sm leading-relaxed text-muted-foreground">{turn.text}</p>
 
@@ -147,7 +139,7 @@ export default function LiveReport({
       <SourceChips citations={session.citations} />
 
       <Button onClick={onRestart} variant="outline">
-        <RotateCcw className="mr-2 size-4" aria-hidden />
+        <RotateCcw className="size-4" aria-hidden />
         Run another interview
       </Button>
     </div>

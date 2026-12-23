@@ -80,12 +80,6 @@ export default defineConfig({
       CLOUDFLARE_API_TOKEN: "",
       OPENROUTER_API_KEY: E2E_PLACEHOLDER_PROVIDER_KEY,
       AI_MODERATION_ENABLED: "0",
-      // Required by src/env.ts at start, never used: no test signs in through a
-      // provider. Set here so the suite needs nothing from a developer's .env.
-      GOOGLE_CLIENT_ID: "e2e-unused",
-      GOOGLE_CLIENT_SECRET: "e2e-unused",
-      GITHUB_CLIENT_ID: "e2e-unused",
-      GITHUB_CLIENT_SECRET: "e2e-unused",
       LOG_LEVEL: "warn",
       NEXT_TELEMETRY_DISABLED: "1",
     },

@@ -4,120 +4,121 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-
-  /* `animate-fade-in` and `animate-slide-down` are used on the sign-in and
-     sign-out pages. tailwindcss-animate does not provide them (it exposes the
-     composable `animate-in fade-in` pair instead), so they were silently
-     no-ops. */
-  --animate-fade-in: fade-in 0.5s ease-out both;
-  --animate-slide-down: slide-down 0.5s ease-out both;
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes slide-down {
-    from {
-      opacity: 0;
-      transform: translateY(-0.75rem);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+/* `inline`, so each utility points straight at the next/font variable. Without
+   it these resolve once at :root, and a font variable set any lower down the
+   tree is not visible there: the whole app used to fall back to the system
+   sans while Geist was downloaded and never used. */
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-bricolage), var(--font-geist-sans), ui-sans-serif, sans-serif;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
+  /*
+   * A marigold lamp and what comes out of it: plum ink for text, mulberry for
+   * what you can act on, and marigold for the landing page's field. `--marker`
+   * is the same marigold used as a highlighter, and means "this is the text the
+   * claim came from"; it is not a decoration colour.
+   */
+  --background: oklch(0.988 0.004 340);
+  --foreground: oklch(0.24 0.075 328);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
+  --card-foreground: oklch(0.24 0.075 328);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
+  --popover-foreground: oklch(0.24 0.075 328);
+  --primary: oklch(0.43 0.17 335);
+  --primary-foreground: oklch(0.99 0.005 340);
+  --secondary: oklch(0.95 0.018 340);
+  --secondary-foreground: oklch(0.3 0.09 330);
+  --muted: oklch(0.96 0.011 340);
+  --muted-foreground: oklch(0.5 0.045 330);
+  --accent: oklch(0.945 0.03 345);
+  --accent-foreground: oklch(0.3 0.1 332);
+  --destructive: oklch(0.54 0.2 28);
+  --destructive-foreground: oklch(0.99 0.005 25);
+  --success: oklch(0.49 0.09 172);
+  --warning: oklch(0.54 0.125 55);
+  --border: oklch(0.91 0.017 335);
+  --input: oklch(0.84 0.026 335);
+  --ring: oklch(0.55 0.18 338);
+  --marker: oklch(0.88 0.15 90);
+  --marker-foreground: oklch(0.24 0.075 328);
 
-  /* Brand gradient. Previously hand-typed as `from-red-600 to-violet-600` in
-     nine places across three inconsistent variants (red->violet,
-     violet->orange, orange->violet) with no token behind it. */
-  --brand: oklch(0.577 0.245 27.325);
-  --brand-2: oklch(0.541 0.281 293.009);
+  /*
+   * Six hues, one for each part of a match score, always in this order. The
+   * smoke on the landing page is striped with the same six. Neighbours were
+   * checked for colour-blind separation, so do not reorder them, and keep the
+   * points in text beside them: blush and tangerine are light on white.
+   */
+  --mulberry: oklch(0.43 0.17 335);
+  --raspberry: oklch(0.61 0.225 8);
+  --blush: oklch(0.775 0.13 350);
+  --tangerine: oklch(0.75 0.165 58);
+  --jade: oklch(0.56 0.105 176);
+  --cobalt: oklch(0.47 0.15 258);
 
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.21 0.006 285.885);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.705 0.015 286.067);
+  /* Large areas: the hero, and the panels the product is shown on. */
+  --field: oklch(0.85 0.165 86);
+  --field-foreground: oklch(0.24 0.075 328);
+  --deep: oklch(0.33 0.13 333);
+  --deep-foreground: oklch(0.98 0.01 340);
+  --tint-sun: oklch(0.94 0.07 90);
+  --tint-blush: oklch(0.92 0.042 350);
+  --tint-jade: oklch(0.92 0.045 178);
+
+  /* The lamp itself. */
+  --lamp: oklch(0.43 0.17 335);
+  --lamp-shade: oklch(0.33 0.14 333);
+  --lamp-light: oklch(0.61 0.225 8);
+  --lamp-trim: oklch(0.97 0.03 90);
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.141 0.005 285.823);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.141 0.005 285.823);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.274 0.006 286.033);
-  --input: oklch(0.274 0.006 286.033);
-  --ring: oklch(0.442 0.017 285.786);
+  --background: oklch(0.19 0.04 328);
+  --foreground: oklch(0.96 0.01 340);
+  --card: oklch(0.235 0.048 328);
+  --card-foreground: oklch(0.96 0.01 340);
+  --popover: oklch(0.26 0.052 328);
+  --popover-foreground: oklch(0.96 0.01 340);
+  --primary: oklch(0.8 0.125 345);
+  --primary-foreground: oklch(0.22 0.07 330);
+  --secondary: oklch(0.3 0.055 328);
+  --secondary-foreground: oklch(0.96 0.01 340);
+  --muted: oklch(0.285 0.05 328);
+  --muted-foreground: oklch(0.76 0.035 335);
+  --accent: oklch(0.33 0.065 330);
+  --accent-foreground: oklch(0.96 0.02 340);
+  --destructive: oklch(0.72 0.16 25);
+  --destructive-foreground: oklch(0.2 0.05 25);
+  --success: oklch(0.79 0.11 172);
+  --warning: oklch(0.8 0.13 75);
+  --border: oklch(0.34 0.05 330);
+  --input: oklch(0.44 0.06 330);
+  --ring: oklch(0.72 0.14 343);
+  --marker: oklch(0.86 0.15 88);
+  --marker-foreground: oklch(0.21 0.07 328);
 
-  /* One stop lighter than the light-theme pair: the 600-weight colours read as
-     muddy against the near-black dark background. */
-  --brand: oklch(0.637 0.237 25.331);
-  --brand-2: oklch(0.606 0.25 292.717);
+  --mulberry: oklch(0.54 0.19 328);
+  --raspberry: oklch(0.6 0.21 12);
+  --blush: oklch(0.708 0.13 350);
+  --tangerine: oklch(0.708 0.15 60);
+  --jade: oklch(0.59 0.105 176);
+  --cobalt: oklch(0.53 0.15 258);
 
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.274 0.006 286.033);
-  --sidebar-ring: oklch(0.442 0.017 285.786);
+  --field: oklch(0.29 0.105 330);
+  --field-foreground: oklch(0.97 0.012 340);
+  --deep: oklch(0.29 0.105 330);
+  --deep-foreground: oklch(0.97 0.012 340);
+  --tint-sun: oklch(0.34 0.06 75);
+  --tint-blush: oklch(0.31 0.075 350);
+  --tint-jade: oklch(0.32 0.05 185);
+
+  --lamp: oklch(0.85 0.165 86);
+  --lamp-shade: oklch(0.72 0.16 66);
+  --lamp-light: oklch(0.95 0.08 95);
+  --lamp-trim: oklch(0.61 0.225 8);
 }
 
 @theme inline {
@@ -140,33 +141,57 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-brand: var(--brand);
-  --color-brand-2: var(--brand-2);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-marker: var(--marker);
+  --color-marker-foreground: var(--marker-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-mulberry: var(--mulberry);
+  --color-raspberry: var(--raspberry);
+  --color-blush: var(--blush);
+  --color-tangerine: var(--tangerine);
+  --color-jade: var(--jade);
+  --color-cobalt: var(--cobalt);
+  --color-field: var(--field);
+  --color-field-foreground: var(--field-foreground);
+  --color-deep: var(--deep);
+  --color-deep-foreground: var(--deep-foreground);
+  --color-tint-sun: var(--tint-sun);
+  --color-tint-blush: var(--tint-blush);
+  --color-tint-jade: var(--tint-jade);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply scroll-pt-24 scroll-smooth;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  input[type="checkbox"] {
+    accent-color: var(--primary);
+  }
+  /* Tailwind 4 leaves buttons on the arrow cursor. */
+  button:not(:disabled),
+  summary,
+  [role="menuitem"],
+  [role="tab"] {
+    cursor: pointer;
   }
 }
 
@@ -175,36 +200,122 @@
  * ------------------------------------------------------------------------- */
 
 /**
- * The brand gradient applied to a heading. Used on 12 headings across the app
- * and, until now, defined nowhere at all — every one of them rendered as flat
- * text.
- *
- * padding-bottom keeps descenders (g, y, p) from being clipped by
- * background-clip: text, and -webkit-text-fill-color is required for Safari.
+ * Highlighter over a phrase. `box-decoration-break: clone` gives every line of
+ * a wrapped phrase its own ends, as a real pen would.
  */
-@utility gradient-title {
-  background-image: linear-gradient(to bottom right, var(--brand), var(--brand-2));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  padding-bottom: 0.12em;
+@utility marker {
+  background-color: var(--marker);
+  color: var(--marker-foreground);
+  border-radius: 0.2em;
+  padding: 0.06em 0.22em;
+  margin-inline: -0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---------------------------------------------------------------------------
+ * Entrance animations on the landing page: smoke leaves the lamp and brings the
+ * jobs with it, and lower down the example posting is highlighted and its score
+ * added up. Each ends at the resting state, so with reduced motion, or no
+ * animation support, the finished picture is simply there.
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tally-in {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes marker-in {
+    from {
+      background-color: transparent;
+      color: inherit;
+    }
+  }
+  .tally-in {
+    transform-origin: left;
+    animation: tally-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(0.35s + var(--i, 0) * 0.14s);
+  }
+  @keyframes smoke-draw {
+    from {
+      stroke-dashoffset: 1.01;
+    }
+  }
+  @keyframes card-out {
+    from {
+      opacity: 0;
+      transform: translateY(5rem) scale(0.5);
+    }
+  }
+  .smoke-draw {
+    animation: smoke-draw 0.65s linear backwards;
+    animation-delay: calc(0.1s + var(--i, 0) * 0.6s);
+  }
+  .hero-card {
+    animation: card-out 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(0.55s + var(--i, 0) * 0.18s);
+  }
+  .marker-in {
+    animation: marker-in 0.3s ease-out backwards;
+    animation-delay: calc(0.35s + var(--i, 0) * 0.14s);
+  }
+}
+
+/* FAQ disclosure. The height transition is an enhancement: where
+   interpolate-size is missing the answer opens at once. */
+details.faq::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+details.faq:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  details.faq::details-content {
+    transition: block-size, content-visibility;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
 }
 
 /**
- * The previous version of this file ended with three rules that overrode
- * tailwindcss-animate:
- *
- *   .animate-in            { animation-delay: ... }
- *   .slide-in-from-left-10 { animation: slide-in-from-left 0.7s ease forwards }
- *   .slide-in-from-right-10{ animation: slide-in-from-right 0.7s ease forwards }
- *
- * Those keyframes only ever existed in tailwind.config.ts, which Tailwind 4
- * never loaded, so the generated CSS pointed at undefined animation names and
- * clobbered the plugin's own `animation-name: enter`. The hero's entrance
- * animation therefore never played. The rules are deleted; the plugin's
- * `animate-in slide-in-from-left-10` utilities now work as intended.
+ * The markdown editor ships its own palette, keyed to data-color-mode. These
+ * tie it to the app's tokens, which follow the theme's class and so are right
+ * before hydration too. The class is repeated to outrank the editor's own
+ * [data-color-mode] rules. One font variable feeds both of its layers, the
+ * textarea and the coloured text drawn under it: if they differ, the caret
+ * drifts away from the letters.
  */
+.w-md-editor.w-md-editor.w-md-editor,
+.wmde-markdown.wmde-markdown.wmde-markdown {
+  --color-canvas-default: var(--card);
+  --color-canvas-subtle: var(--muted);
+  --color-fg-default: var(--card-foreground);
+  --color-border-default: var(--border);
+  --color-prettylights-syntax-comment: var(--muted-foreground);
+  --color-prettylights-syntax-markup-heading: var(--card-foreground);
+  --color-prettylights-syntax-markup-bold: var(--card-foreground);
+  --color-prettylights-syntax-constant: var(--primary);
+  --color-accent-fg: var(--primary);
+  --md-editor-background-color: var(--card);
+  --md-editor-box-shadow-color: var(--border);
+  --md-editor-font-family: var(--font-geist-sans), ui-sans-serif, sans-serif;
+  color: var(--card-foreground);
+  font-family: inherit;
+}
+.wmde-markdown.wmde-markdown.wmde-markdown {
+  background-color: transparent;
+}
+/* Tailwind's reset removes list markers, and the editor's stylesheet does not
+   put them back. */
+.wmde-markdown ul {
+  list-style: disc;
+}
+.wmde-markdown ol {
+  list-style: decimal;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -72,7 +72,7 @@ describe("Bytes round-trip through Postgres", () => {
     await client.userProviderKey.create({
       data: {
         userId: USER_ID,
-        provider: "GOOGLE",
+        provider: "OPENAI_COMPATIBLE",
         ciphertext: sealed.ciphertext,
         iv: sealed.iv,
         authTag: sealed.authTag,
@@ -82,7 +82,7 @@ describe("Bytes round-trip through Postgres", () => {
     });
 
     const row = await client.userProviderKey.findUniqueOrThrow({
-      where: { userId_provider: { userId: USER_ID, provider: "GOOGLE" } },
+      where: { userId_provider: { userId: USER_ID, provider: "OPENAI_COMPATIBLE" } },
       select: { ciphertext: true, iv: true, authTag: true, keyVersion: true },
     });
 
@@ -97,7 +97,9 @@ describe("Bytes round-trip through Postgres", () => {
     // And the bytes read back are still usable as a key.
     expect(open(row)).toBe(PLAINTEXT);
 
-    await client.userProviderKey.deleteMany({ where: { userId: USER_ID, provider: "GOOGLE" } });
+    await client.userProviderKey.deleteMany({
+      where: { userId: USER_ID, provider: "OPENAI_COMPATIBLE" },
+    });
   });
 
   it("handles a key containing non-ASCII characters", async () => {

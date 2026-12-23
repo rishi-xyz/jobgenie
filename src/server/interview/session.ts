@@ -9,17 +9,19 @@ import { INPUT_LIMITS } from "@/server/ai/models";
 import {
   buildOpeningPrompt,
   buildReportPrompt,
+  buildResumeOpeningPrompt,
   buildTurnPrompt,
   interviewReportSchema,
   interviewTurnSchema,
   openingQuestionSchema,
+  resumeOpeningSchema,
   PROMPT_VERSION,
   REPORT_PROMPT_VERSION,
   type InterviewHistoryTurn,
 } from "@/server/ai/prompts/interview";
 import { transcribeAnswer } from "@/server/ai/speech";
 import { runStructured } from "@/server/ai/run";
-import { groundInterview, type Citation } from "@/server/rag/ground";
+import { EMPTY_GROUNDING, groundInterview, type Citation } from "@/server/rag/ground";
 
 const logger = log("interview-session");
 
@@ -66,6 +68,7 @@ export type InterviewSessionView = {
   plannedTurns: number;
   jobId: string | null;
   jobTitle: string | null;
+  fromResume: boolean;
   turns: InterviewTurnView[];
   citations: Citation[];
   overallScore: number | null;
@@ -121,6 +124,7 @@ export function toSessionView(row: SessionRow): InterviewSessionView {
     plannedTurns: row.plannedTurns,
     jobId: row.jobId,
     jobTitle: row.job?.title ?? null,
+    fromResume: row.fromResume,
     turns,
     citations: parseCitations(row.citations),
     overallScore: row.overallScore,
@@ -154,6 +158,8 @@ export async function startSession(input: {
   industry: string | null;
   industrySlug: string | null;
   skills: string[];
+  /** An uploaded resume's text, contact details already removed. Never stored. */
+  resume?: string;
 }): Promise<InterviewSessionView> {
   const plannedTurns = Math.min(
     Math.max(input.plannedTurns ?? DEFAULT_PLANNED_TURNS, 2),
@@ -164,35 +170,70 @@ export async function startSession(input: {
    * Grounded once, at the start, and the citations are then stored on the
    * session. Retrieving again on every turn would spend an embedding call and
    * a reranker call per question for passages that have not changed — the job
-   * posting and the resume are the same documents all the way through.
+   * posting is the same document all the way through.
    */
-  const grounding = await groundInterview({
-    userId: input.userId,
-    industry: input.industry,
-    skills: input.skills,
-    jobId: input.jobId,
-    industrySlug: input.industrySlug,
-  });
+  const grounding =
+    input.resume && !input.jobId
+      ? // The resume is what these questions are about; industry news is not.
+        EMPTY_GROUNDING
+      : await groundInterview({
+          userId: input.userId,
+          industry: input.industry,
+          skills: input.skills,
+          jobId: input.jobId,
+          industrySlug: input.industrySlug,
+        });
 
   const context = grounding.excerpts.length ? grounding.excerpts.join("\n\n---\n\n") : undefined;
 
-  const { system, prompt, schemaName, schemaDescription } = buildOpeningPrompt({
+  const setup = {
     role: input.role,
     category: input.category,
     difficulty: input.difficulty,
     plannedTurns,
     context,
-  });
+  };
 
-  const result = await runStructured({
-    userId: input.userId,
-    feature: "INTERVIEW_TURN",
-    schema: openingQuestionSchema,
-    system,
-    prompt,
-    schemaName,
-    schemaDescription,
-  });
+  let question: string;
+  let focus: string[] = [];
+  let model: string;
+  if (input.resume) {
+    /**
+     * The one call that sees the resume. It asks the first question and notes
+     * what the others should be about, so no later turn needs the document and
+     * there is nothing to keep it for.
+     */
+    const { system, prompt, schemaName, schemaDescription } = buildResumeOpeningPrompt({
+      ...setup,
+      resume: input.resume,
+    });
+    const result = await runStructured({
+      userId: input.userId,
+      feature: "INTERVIEW_TURN",
+      schema: resumeOpeningSchema,
+      system,
+      prompt,
+      schemaName,
+      schemaDescription,
+      moderate: true,
+      ownKeyOnly: true,
+    });
+    ({ question, focus } = result.object);
+    model = result.model;
+  } else {
+    const { system, prompt, schemaName, schemaDescription } = buildOpeningPrompt(setup);
+    const result = await runStructured({
+      userId: input.userId,
+      feature: "INTERVIEW_TURN",
+      schema: openingQuestionSchema,
+      system,
+      prompt,
+      schemaName,
+      schemaDescription,
+    });
+    question = result.object.question;
+    model = result.model;
+  }
 
   const created = await client.interviewSession.create({
     data: {
@@ -202,14 +243,16 @@ export async function startSession(input: {
       category: input.category,
       difficulty: input.difficulty,
       plannedTurns,
-      model: result.model,
+      model,
       promptVersion: PROMPT_VERSION,
+      fromResume: input.resume !== undefined,
+      focus,
       citations: grounding.citations as unknown as Prisma.InputJsonValue,
       turns: {
         create: {
           position: 0,
           role: "INTERVIEWER",
-          text: result.object.question,
+          text: question,
         },
       },
     },
@@ -254,6 +297,7 @@ export async function listSessions(userId: string, limit = 10) {
       category: true,
       difficulty: true,
       status: true,
+      fromResume: true,
       overallScore: true,
       startedAt: true,
       endedAt: true,
@@ -367,6 +411,7 @@ export async function answerTurn(input: {
     questionNumber: answered + 1,
     plannedTurns: session.plannedTurns,
     context,
+    focus: row.focus,
   });
 
   const result = await runStructured({
@@ -452,7 +497,7 @@ export async function finishSession(input: {
     // completed, and not billed for a report over an empty transcript.
     const abandoned = await client.interviewSession.update({
       where: { id: session.id },
-      data: { status: "ABANDONED", endedAt: new Date() },
+      data: { status: "ABANDONED", endedAt: new Date(), focus: [] },
       include: SESSION_INCLUDE,
     });
     return toSessionView(abandoned);
@@ -488,6 +533,8 @@ export async function finishSession(input: {
     data: {
       status: "COMPLETED",
       endedAt: new Date(),
+      // Taken from a resume, and of no use once the questions are asked.
+      focus: [],
       overallScore: result.object.overallScore,
       verdict: result.object.verdict,
       strengths: result.object.strengths,
@@ -508,7 +555,7 @@ export async function finishSession(input: {
 export async function abandonSession(userId: string, sessionId: string): Promise<void> {
   await client.interviewSession.updateMany({
     where: { id: sessionId, userId, status: "ACTIVE" },
-    data: { status: "ABANDONED", endedAt: new Date() },
+    data: { status: "ABANDONED", endedAt: new Date(), focus: [] },
   });
 }
 
@@ -527,7 +574,7 @@ export async function sweepStaleSessions(options?: { olderThanMs?: number }): Pr
 
   const { count } = await client.interviewSession.updateMany({
     where: { status: "ACTIVE", updatedAt: { lt: cutoff } },
-    data: { status: "ABANDONED", endedAt: new Date() },
+    data: { status: "ABANDONED", endedAt: new Date(), focus: [] },
   });
 
   if (count > 0) logger.info({ abandoned: count }, "swept stale interview sessions");

@@ -55,7 +55,7 @@ export type IndexableDocument = {
   kind: DocumentKind;
   /** Primary key of the source row. `@@unique([kind, refId])` on Document. */
   refId: string;
-  /** Set for user-private documents (resumes); null for shared corpora. */
+  /** Set for user-private documents, of which there are none now. */
   userId?: string | null;
   title: string;
   /** Markdown. Headings become the chunks' breadcrumbs. */
@@ -342,28 +342,6 @@ function formatSalary(
   return `${range} ${currency}`.trim();
 }
 
-type ResumeRow = {
-  id: string;
-  userId: string;
-  title: string;
-  content: string;
-  isPrimary: boolean;
-};
-
-export function renderResume(resume: ResumeRow): IndexableDocument {
-  return {
-    kind: "RESUME",
-    refId: resume.id,
-    // The only user-scoped corpus. `userId` here is what stops one person's
-    // resume reaching another person's retrieval.
-    userId: resume.userId,
-    title: resume.title,
-    // Already markdown, with the headings the user wrote.
-    text: resume.content,
-    meta: { isPrimary: resume.isPrimary },
-  };
-}
-
 type IndustryInsightRow = {
   id: string;
   slug: string;
@@ -474,15 +452,6 @@ export async function indexJob(jobId: string, options?: IndexOptions): Promise<I
   return indexDocument(renderJob(job), options);
 }
 
-export async function indexResume(
-  resumeId: string,
-  options?: IndexOptions,
-): Promise<IndexResult | null> {
-  const resume = await client.resume.findUnique({ where: { id: resumeId } });
-  if (!resume) return null;
-  return indexDocument(renderResume(resume), options);
-}
-
 export async function indexIndustryInsight(
   insightId: string,
   options?: IndexOptions,
@@ -531,13 +500,7 @@ export type BackfillSummary = {
   byKind: Partial<Record<DocumentKind, number>>;
 };
 
-const ALL_KINDS: DocumentKind[] = [
-  "JOB",
-  "RESUME",
-  "INDUSTRY_INSIGHT",
-  "INDUSTRY_UPDATE",
-  "LEARNING_ITEM",
-];
+const ALL_KINDS: DocumentKind[] = ["JOB", "INDUSTRY_INSIGHT", "INDUSTRY_UPDATE", "LEARNING_ITEM"];
 
 /**
  * Indexes every row of every selected corpus. Driven by
@@ -604,10 +567,6 @@ async function loadCorpus(kind: DocumentKind, limit: number): Promise<IndexableD
         take: limit,
       });
       return rows.map(renderJob);
-    }
-    case "RESUME": {
-      const rows = await client.resume.findMany({ orderBy: { updatedAt: "desc" }, take: limit });
-      return rows.map(renderResume);
     }
     case "INDUSTRY_INSIGHT": {
       const rows = await client.industryInsight.findMany({ take: limit });

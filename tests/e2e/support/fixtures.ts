@@ -7,12 +7,12 @@ import pg from "pg";
 import { E2E_AUTH_SECRET, E2E_BASE_URL, E2E_DATABASE_URL } from "./env";
 
 /**
- * Signed-in browsers without an OAuth round trip.
+ * Signed-in browsers without going through the sign-in form.
  *
- * Driving Google or GitHub from a test is neither possible offline nor
- * something to point a suite at, and most tests need a user, not a sign-in
- * flow (tests/e2e/password-auth.spec.ts covers the email form). So the fixture
- * does what Better Auth does after a successful callback: it writes a `user`
+ * Most tests need a user, not a sign-in flow (tests/e2e/password-auth.spec.ts
+ * covers the form), and Better Auth allows only 3 sign-in attempts per 10
+ * seconds. So the fixture does what Better Auth does after a successful
+ * sign-in: it writes a `user`
  * and a `session` row and sets the signed session cookie. Everything after
  * that, the cookie check, the database lookup and the role, is the app's own
  * code path, unmodified. There is no test-only backdoor in the app.

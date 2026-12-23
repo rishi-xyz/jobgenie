@@ -9,7 +9,7 @@ import type { IndexableDocument } from "@/server/rag/indexer";
  * purpose is to make a retrieval change *measurable* instead of a matter of
  * taste.
  *
- * The documents are indexed directly rather than through job/resume rows.
+ * The documents are indexed directly rather than through source rows.
  * `document.refId` is a loose reference with no foreign key, so the harness
  * needs no fixture rows in the five source tables.
  */
@@ -103,8 +103,8 @@ Working knowledge of US federal tax rules for software. Excel and SQL.`,
     meta: { company: "Ledgerly", isRemote: false },
   },
   {
-    kind: "RESUME",
-    refId: "fx-resume",
+    kind: "LEARNING_ITEM",
+    refId: "fx-private",
     userId: "fx-user",
     title: "Resume — Dana Okonkwo",
     text: `# Dana Okonkwo
@@ -227,7 +227,7 @@ export type LabelledQuery = {
 export const labelledQueries: LabelledQuery[] = [
   {
     query: "kubernetes terraform platform engineering",
-    relevant: ["fx-job-platform", "fx-resume", "fx-insight-tech", "fx-learn-k8s"],
+    relevant: ["fx-job-platform", "fx-private", "fx-insight-tech", "fx-learn-k8s"],
     note: "plain topical query, several corpora",
   },
   {
@@ -247,12 +247,12 @@ export const labelledQueries: LabelledQuery[] = [
   },
   {
     query: "rust tokio async runtime tail latency",
-    relevant: ["fx-job-rust", "fx-learn-tokio", "fx-resume"],
+    relevant: ["fx-job-rust", "fx-learn-tokio", "fx-private"],
     note: "multi-token technical query",
   },
   {
     query: "django postgres migrations celery",
-    relevant: ["fx-job-django", "fx-resume"],
+    relevant: ["fx-job-django", "fx-private"],
     note: "stack-specific",
   },
   {
@@ -267,7 +267,7 @@ export const labelledQueries: LabelledQuery[] = [
   },
   {
     query: "cost control on a platform team",
-    relevant: ["fx-insight-tech", "fx-resume"],
+    relevant: ["fx-insight-tech", "fx-private"],
     note: "paraphrase; needs more than keyword overlap",
   },
   {
@@ -277,12 +277,12 @@ export const labelledQueries: LabelledQuery[] = [
   },
   {
     query: "prometheus grafana observability",
-    relevant: ["fx-job-platform", "fx-resume"],
+    relevant: ["fx-job-platform", "fx-private"],
     note: "tooling named in two documents",
   },
   {
     query: "what has dana shipped in rust",
-    relevant: ["fx-resume"],
+    relevant: ["fx-private"],
     note: "question-shaped query against a private document",
   },
 ];

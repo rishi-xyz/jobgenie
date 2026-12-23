@@ -1,11 +1,13 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowLeft, Banknote, Building2, Clock, ExternalLink, MapPin } from "lucide-react";
+import { Banknote, Building2, Clock, ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { PageHeader } from "@/components/globals/page-header";
 import { MatchReasons, MatchScore } from "@/components/jobs/match-score";
 import { SaveJobButton } from "@/components/jobs/save-job-button";
+import { STAGE_LABELS } from "@/components/applications/stage-meta";
 import { SourceAttribution } from "@/components/jobs/source-attribution";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,8 +27,8 @@ export async function generateMetadata({
   const job = await getJobDetail(id, user.id);
 
   return job
-    ? { title: `${job.title} at ${job.company} · JobGenie` }
-    : { title: "Posting · JobGenie" };
+    ? { title: `${job.title} at ${job.company} | JobGenie` }
+    : { title: "Posting | JobGenie" };
 }
 
 /**
@@ -34,7 +36,7 @@ export async function generateMetadata({
  *
  * Everything a decision needs on one screen: the posting itself, why it was
  * matched, what is missing from the profile, and the three things a user does
- * next — apply, write a cover letter for it, or track it.
+ * next: apply, get ready for it, or track it.
  */
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -57,18 +59,11 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/jobs"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All jobs
-      </Link>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-6">
-          <div className="space-y-3">
-            <h1 className="text-3xl leading-tight font-bold">{job.title}</h1>
+      <div className="space-y-4">
+        <PageHeader
+          back={{ href: "/jobs", label: "All jobs" }}
+          title={job.title}
+          description={
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Building2 className="h-4 w-4" aria-hidden="true" />
@@ -91,22 +86,26 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                   : `Ingested ${formatDistanceToNowStrict(job.ingestedAt)} ago`}
               </span>
             </p>
+          }
+        />
 
-            <div className="flex flex-wrap gap-1.5">
-              {job.employmentType ? (
-                <Badge variant="secondary">{formatEmploymentType(job.employmentType)}</Badge>
-              ) : null}
-              {job.workMode ? (
-                <Badge variant="secondary">{formatWorkMode(job.workMode)}</Badge>
-              ) : null}
-              {job.tags.map((tag) => (
-                <Badge key={tag} variant="outline">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          </div>
+        <div className="flex flex-wrap gap-1.5">
+          {job.employmentType ? (
+            <Badge variant="secondary">{formatEmploymentType(job.employmentType)}</Badge>
+          ) : null}
+          {job.workMode ? <Badge variant="secondary">{formatWorkMode(job.workMode)}</Badge> : null}
+          {job.tags.map((tag) => (
+            <Badge key={tag} variant="outline">
+              {tag}
+            </Badge>
+          ))}
+        </div>
+      </div>
 
+      {/* The decision panel comes first on a phone: the score and Apply used to
+          sit below the whole posting. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="space-y-6 max-xl:order-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">The posting</CardTitle>
@@ -122,7 +121,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                  * script execution on a signed-in page. `whitespace-pre-line`
                  * keeps the paragraph breaks the normaliser preserved.
                  */
-                <p className="text-sm leading-relaxed whitespace-pre-line">{job.descriptionText}</p>
+                <p className="max-w-prose leading-relaxed whitespace-pre-line">
+                  {job.descriptionText}
+                </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
                   This board did not include a description. Open the original posting to read it.
@@ -145,7 +146,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                   >
                     {other.title}
                     {other.location ? (
-                      <span className="text-muted-foreground"> · {other.location}</span>
+                      <span className="text-muted-foreground">, {other.location}</span>
                     ) : null}
                   </Link>
                 ))}
@@ -154,10 +155,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           ) : null}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <aside
+          aria-label="Your match and next steps"
+          className="space-y-4 xl:sticky xl:top-20 xl:self-start"
+        >
           <Card>
-            <CardContent className="space-y-4 p-5">
-              <MatchScore score={job.score} />
+            <CardContent className="space-y-4">
+              <MatchScore score={job.score} reasons={job.reasons} />
 
               {job.reasons.length > 0 ? (
                 <MatchReasons reasons={job.reasons} />
@@ -169,12 +173,10 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
               {job.missingSkills.length > 0 ? (
                 <div className="space-y-2 border-t pt-3">
-                  <p className="text-sm font-medium">
-                    What this posting asks for that you have not listed
-                  </p>
+                  <p className="text-sm font-medium">Asked for, and not on your profile</p>
                   <div className="flex flex-wrap gap-1.5">
                     {job.missingSkills.map((skill) => (
-                      <Badge key={skill} variant="outline" className="border-amber-500/40">
+                      <Badge key={skill} variant="outline" className="border-warning/50">
                         {skill}
                       </Badge>
                     ))}
@@ -184,7 +186,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                     <Link href="/settings/profile" className="underline underline-offset-4">
                       your profile
                     </Link>{" "}
-                    if you have them — the score uses that list.
+                    if you have them. The score uses that list.
                   </p>
                 </div>
               ) : null}
@@ -204,16 +206,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             </Button>
 
             <Button asChild variant="outline" className="w-full">
-              {/* The cover-letter generator grounds itself in this posting and
-                  the user's resume (task 4.3), hence the jobId. */}
-              <Link href={`/ai-cover-letter/new?jobId=${job.id}`}>Write a cover letter</Link>
+              <Link href={`/resume?jobId=${job.id}`}>Check my resume against it</Link>
             </Button>
 
             <Button asChild variant="outline" className="w-full">
-              {/* Same reason as the cover letter: the session is grounded in
-                  this posting, so the interviewer asks about the work the
-                  posting actually describes. */}
-              <Link href={`/interview/live?jobId=${job.id}`}>Practise an interview</Link>
+              {/* The session is grounded in this posting, so the interviewer
+                  asks about the work it actually describes. */}
+              <Link href={`/interview/live?jobId=${job.id}`}>Practise the interview</Link>
             </Button>
 
             <SaveJobButton
@@ -225,12 +224,12 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
             {job.applicationStage && job.applicationStage !== "SAVED" ? (
               <p className="text-center text-xs text-muted-foreground">
-                In your tracker as {job.applicationStage.toLowerCase()}
+                In your tracker as {STAGE_LABELS[job.applicationStage].toLowerCase()}
               </p>
             ) : null}
           </div>
 
-          <SourceAttribution source={job.source} href={job.url} className="block text-center" />
+          <SourceAttribution source={job.source} href={job.url} className="flex justify-center" />
         </aside>
       </div>
     </div>

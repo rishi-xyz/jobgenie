@@ -60,7 +60,7 @@ describe("reserve", () => {
   it("debits the estimate immediately", async () => {
     const decision = await reserve({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       estimatedTokens: 1_000,
       byok: false,
     });
@@ -73,7 +73,7 @@ describe("reserve", () => {
   it("reserves nothing for a BYOK call but still counts the request", async () => {
     const decision = await reserve({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       estimatedTokens: 999_999_999,
       byok: true,
     });
@@ -167,7 +167,7 @@ describe("reconcile", () => {
   it("refunds the difference when the real usage is below the estimate", async () => {
     await reserve({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       estimatedTokens: 1_000,
       byok: false,
     });
@@ -175,7 +175,7 @@ describe("reconcile", () => {
     // Output was reserved at its ceiling; the real call used far less.
     await reconcile({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       provider: "WORKERS_AI",
       model: "@cf/test",
       byok: false,
@@ -190,14 +190,14 @@ describe("reconcile", () => {
   it("charges the difference when the real usage exceeds the estimate", async () => {
     await reserve({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       estimatedTokens: 500,
       byok: false,
     });
 
     await reconcile({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       provider: "WORKERS_AI",
       model: "@cf/test",
       byok: false,

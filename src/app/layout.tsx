@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -17,11 +17,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/** Headings only. Its uneven, hand-set shapes are the page's one bit of voice. */
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
-  title: "JobGenie - Your AI Professional Career Coach",
+  title: "JobGenie: see why a job fits before you apply",
   description:
-    "Personalized career guidance, interview preparation, and industry insights powered by advanced AI to help you achieve your career goals",
-  icons: "./heroimg.png",
+    "JobGenie scores postings from four job boards against your profile, shows the points behind every score, and helps you tailor, track and rehearse each application.",
 };
 
 export default async function RootLayout({
@@ -39,12 +44,17 @@ export default async function RootLayout({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+    // The font variables sit on <html>, where the theme's font tokens are read.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable}`}
+    >
+      <body className="antialiased">
         <ThemeProvider
           nonce={nonce}
           attribute={"class"}
-          defaultTheme={"dark"}
+          defaultTheme={"system"}
           enableSystem
           disableTransitionOnChange
         >
@@ -55,7 +65,8 @@ export default async function RootLayout({
           {/* Sonner's Toaster was never mounted anywhere, while toast() was
               called in ~20 places including every error path in useFetch. All
               of that reporting was silent. */}
-          <Toaster richColors closeButton />
+          {/* The mobile offset clears the app's bottom tab bar. */}
+          <Toaster richColors closeButton mobileOffset={{ bottom: 88 }} />
         </ThemeProvider>
       </body>
     </html>

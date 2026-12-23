@@ -1,5 +1,7 @@
-import { BarLoader } from "react-spinners";
 import React, { Suspense } from "react";
+
+import { PageHeader } from "@/components/globals/page-header";
+import { PageSkeleton } from "@/components/globals/page-skeleton";
 
 type DashboardLayoutProps = {
   children: React.ReactNode;
@@ -7,13 +9,12 @@ type DashboardLayoutProps = {
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
-    <div className="px-5">
-      <div className="mb-5 flex items-center justify-between">
-        <h1 className="gradient-title text-6xl font-bold">Industry Insights</h1>
-      </div>
-      <Suspense fallback={<BarLoader className="mt-4" width={"100%"} color="gray" />}>
-        {children}
-      </Suspense>
+    <div className="space-y-6">
+      <PageHeader
+        title="Industry insights"
+        description="Pay, demand and where your field is heading."
+      />
+      <Suspense fallback={<PageSkeleton heading={false} />}>{children}</Suspense>
     </div>
   );
 }

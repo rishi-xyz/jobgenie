@@ -3,8 +3,7 @@ import { expect, test } from "./support/fixtures";
 
 /**
  * Email and password, end to end through Better Auth: the real sign-up and
- * sign-in endpoints, the real hash, the real cookie. The OAuth buttons cannot
- * be exercised offline; everything else about signing in can.
+ * sign-in endpoints, the real hash, the real cookie.
  *
  * Three auth requests in all, because Better Auth allows 3 sign-in/sign-up
  * attempts per 10 seconds from one address.
@@ -66,11 +65,4 @@ test("/login is an alias for the sign-in page, query string kept", async ({ requ
   const response = await request.get("/login?callbackUrl=%2Fjobs", { maxRedirects: 0 });
   expect(response.status()).toBe(307);
   expect(response.headers().location).toBe("/sign-in?callbackUrl=%2Fjobs");
-});
-
-test("an OAuth error sent back to the sign-in page is explained", async ({ page }) => {
-  await page.goto("/sign-in?error=account_not_linked");
-  await expect(page.locator("p[role=alert].text-destructive")).toContainText(
-    "already has a password account",
-  );
 });

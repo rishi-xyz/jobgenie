@@ -87,30 +87,6 @@ export async function revokeOtherSessions() {
   return { success: true };
 }
 
-export type LinkedAccount = {
-  id: string;
-  provider: string;
-  createdAt: Date | null;
-};
-
-/**
- * The OAuth identities attached to this user. Two rows here for one user is
- * `accountLinking` working: the old design keyed users by email, so Google and
- * GitHub on one address silently became the same login with no record of which
- * provider had been used.
- */
-export async function listLinkedAccounts(): Promise<LinkedAccount[]> {
-  await requireUserForAction();
-
-  const accounts = await auth.api.listUserAccounts({ headers: await headers() });
-
-  return accounts.map((account) => ({
-    id: account.id,
-    provider: account.providerId,
-    createdAt: account.createdAt ?? null,
-  }));
-}
-
 /**
  * Signs out and returns home.
  *

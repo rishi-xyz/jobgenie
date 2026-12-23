@@ -67,7 +67,7 @@ export async function saveJob(jobId: string): Promise<{ applicationId: string; s
  *
  * The scheduled run is every six hours, which is the right cadence for a
  * corpus that changes a few hundred postings a day — but not for the minute
- * after someone finishes onboarding or rewrites their resume, when an empty or
+ * after someone finishes onboarding or changes their profile, when an empty or
  * stale match list is the first thing they see. Costs no model calls.
  */
 export async function refreshMyMatches(): Promise<{ scored: number; topScore: number | null }> {

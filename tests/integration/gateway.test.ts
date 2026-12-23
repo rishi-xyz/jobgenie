@@ -51,7 +51,7 @@ const schema = z.object({ answer: z.string() });
 describe("resolveModel with nothing configured", () => {
   it("returns an empty chain rather than throwing", async () => {
     // An empty chain is a legitimate state the gateway handles, not an error.
-    const chain = await resolveModel(USER_ID, "COVER_LETTER");
+    const chain = await resolveModel(USER_ID, "RESUME_ROAST");
     expect(chain).toEqual([]);
   });
 });
@@ -61,7 +61,7 @@ describe("runStructured with nothing configured", () => {
     await expect(
       runStructured({
         userId: USER_ID,
-        feature: "COVER_LETTER",
+        feature: "RESUME_ROAST",
         schema,
         system: "You are a test.",
         prompt: "Say hello.",
@@ -72,7 +72,7 @@ describe("runStructured with nothing configured", () => {
   it("spends none of the user's daily allowance", async () => {
     await runStructured({
       userId: USER_ID,
-      feature: "COVER_LETTER",
+      feature: "RESUME_ROAST",
       schema,
       system: "You are a test.",
       prompt: "Say hello.",
@@ -106,7 +106,7 @@ describe("aiResult", () => {
     const result = await aiResult(() =>
       runStructured({
         userId: USER_ID,
-        feature: "COVER_LETTER",
+        feature: "RESUME_ROAST",
         schema,
         system: "You are a test.",
         prompt: "Say hello.",

@@ -1,4 +1,10 @@
-import type { AiFeature, AiProvider } from "@/generated/prisma/enums";
+import type { AiProvider, AiFeature as StoredAiFeature } from "@/generated/prisma/enums";
+
+/**
+ * The features that can make a call. The database enum has two more, for old
+ * ledger rows from features that no longer exist.
+ */
+export type AiFeature = Exclude<StoredAiFeature, "COVER_LETTER" | "RESUME_IMPROVE">;
 
 /**
  * The model catalogue.
@@ -59,7 +65,7 @@ export const EMBEDDING_BATCH_SIZE = 96;
  * account, so a backfill that saturates the API also starves every interactive
  * feature of the same budget — and Workers AI rate limits per account, not per
  * key. Two in flight keeps a backfill moving without crowding out a user
- * waiting on a cover letter.
+ * waiting on an interview question.
  */
 export const EMBEDDING_MAX_PARALLEL = 2;
 
@@ -144,12 +150,24 @@ export const AUDIO_TOKEN_COST = {
   bytesPerSecond: 3_000,
 } as const;
 
-/** OpenRouter free-tier models, used as the second leg of the shared chain. */
-export const OPENROUTER_FREE_MODELS = {
-  balanced: "meta-llama/llama-3.3-70b-instruct:free",
-  reasoning: "deepseek/deepseek-chat-v3-0324:free",
-  small: "google/gemma-3-27b-it:free",
-} as const;
+/**
+ * OpenRouter models that cost nothing, in the order they are tried. They serve
+ * the shared tier, and a user's own OpenRouter key when it has no credit.
+ *
+ * Checked against the live catalogue on 2026-12-23, when all three models
+ * previously listed here had been withdrawn. The last entry is OpenRouter's own
+ * router over whatever is free at the time, so the chain still has somewhere to
+ * go after the named ones disappear.
+ *
+ * All of these can reason, and are called with reasoning off: left on, it is
+ * billed against `maxOutputTokens` and used all of it before writing an answer.
+ */
+export const OPENROUTER_FREE_MODELS = [
+  "nvidia/nemotron-3.5-super-vl:free",
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "openrouter/free",
+] as const;
 
 /** Default model when a BYOK OpenRouter key is present (full catalogue). */
 export const OPENROUTER_BYOK_DEFAULT = "anthropic/claude-sonnet-4.5";
@@ -177,17 +195,15 @@ type FeatureConfig = {
   temperature: number;
   /**
    * Share of the daily allowance one feature may consume, 0..1. Prevents a
-   * resume roast from spending everything before a cover letter is written.
+   * resume roast from spending everything before an interview is practised.
    */
   dailyShare: number;
 };
 
 export const FEATURE_CONFIG: Record<AiFeature, FeatureConfig> = {
   INDUSTRY_INSIGHTS: { tier: "large", maxOutputTokens: 1_500, temperature: 0.2, dailyShare: 0.2 },
-  COVER_LETTER: { tier: "large", maxOutputTokens: 1_200, temperature: 0.6, dailyShare: 0.3 },
-  RESUME_IMPROVE: { tier: "balanced", maxOutputTokens: 800, temperature: 0.5, dailyShare: 0.25 },
   RESUME_ROAST: { tier: "large", maxOutputTokens: 2_000, temperature: 0.4, dailyShare: 0.3 },
-  QUIZ_GENERATE: { tier: "large", maxOutputTokens: 2_000, temperature: 0.7, dailyShare: 0.3 },
+  QUIZ_GENERATE: { tier: "large", maxOutputTokens: 3_000, temperature: 0.7, dailyShare: 0.3 },
   QUIZ_FEEDBACK: { tier: "fast", maxOutputTokens: 500, temperature: 0.4, dailyShare: 0.15 },
   JOB_MATCH: { tier: "fast", maxOutputTokens: 600, temperature: 0.1, dailyShare: 0.25 },
   LEARNING_PLAN: { tier: "balanced", maxOutputTokens: 1_500, temperature: 0.4, dailyShare: 0.25 },

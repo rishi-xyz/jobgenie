@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { generateQuiz, saveQuizResult, type SubmittedAnswer } from "@/actions/interview";
@@ -12,7 +15,6 @@ import SourceChips from "@/components/rag/source-chips";
 import useFetch from "@/hooks/use-fetch";
 import { unwrapAiResult } from "@/lib/ai-result";
 import type { QuizAttemptWithAnswers, QuizQuestion } from "@/types/interview";
-import { BarLoader } from "react-spinners";
 
 export default function Quiz() {
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -28,12 +30,8 @@ export default function Quiz() {
   const quiz = quizResult?.ok ? quizResult.data : undefined;
   const quizData: QuizQuestion[] | undefined = quiz?.questions;
 
-  const {
-    loading: savingResult,
-    fn: saveQuizResultFn,
-    data: resultData,
-    setData: setResultData,
-  } = useFetch<QuizAttemptWithAnswers, [SubmittedAnswer[]]>(saveQuizResult);
+  const [savingResult, setSavingResult] = useState(false);
+  const [resultData, setResultData] = useState<QuizAttemptWithAnswers | null>(null);
 
   // A failed generation surfaces its real reason — out of tokens, no provider
   // configured, input blocked — rather than a bare "failed" toast. In an
@@ -79,6 +77,7 @@ export default function Quiz() {
 
   const finishQuiz = async () => {
     if (!quizData) return;
+    setSavingResult(true);
     try {
       // Each answer is sent as a structured object with the option index. The
       // old code sent `answers.join(",")` and the server then indexed that
@@ -91,14 +90,16 @@ export default function Quiz() {
         correctIndex: question.correctIndex,
         selectedIndex: answers[index] ?? null,
       }));
-      await saveQuizResultFn(submitted);
-      toast.success("Quiz completed!");
+      // Called directly rather than through useFetch, which catches the error
+      // itself: a failed save was followed by a "Quiz completed!" toast.
+      setResultData(await saveQuizResult(submitted));
     } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message || "Failed to save quiz results");
-      } else {
-        toast.error("Failed to save quiz results");
-      }
+      toast.error(
+        (error instanceof Error && error.message) ||
+          "Your answers could not be saved. Try finishing again.",
+      );
+    } finally {
+      setSavingResult(false);
     }
   };
 
@@ -106,100 +107,121 @@ export default function Quiz() {
     setCurrentQuestion(0);
     setAnswers([]);
     setShowExplanation(false);
-    generateQuizFn();
-    setResultData(undefined);
+    setResultData(null);
+    void generateQuizFn();
   };
 
   if (generatingQuiz) {
-    return <BarLoader className="mt-4" width={"100%"} color="gray" />;
+    return (
+      <Card role="status">
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Writing ten questions for you. This can take up to a minute.
+          </p>
+          <Skeleton className="h-6 w-3/4" />
+          {[0, 1, 2, 3].map((row) => (
+            <Skeleton key={row} className="h-12 w-full rounded-lg" />
+          ))}
+        </CardContent>
+      </Card>
+    );
   }
 
   // Show results if quiz is completed
   if (resultData) {
-    return (
-      <div className="mx-2">
-        <QuizResult result={resultData ?? null} onStartNew={startNewQuiz} hideStartNew={false} />
-      </div>
-    );
+    return <QuizResult result={resultData} onStartNew={startNewQuiz} />;
   }
 
   if (!quizData) {
     return (
-      <Card className="mx-2">
+      <Card>
         <CardHeader>
-          <CardTitle>Ready to test your knowledge?</CardTitle>
+          <CardTitle>Before you start</CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            This quiz contains 10 questions drawn from your industry, your skills and current
-            reporting on your field. Take your time and choose the best answer for each question.
+        <CardContent className="space-y-5">
+          <p className="max-w-prose text-muted-foreground">
+            The questions are written for you from your industry, your skills and current reporting
+            on your field. There is no time limit, and the result is saved so you can review it
+            later.
           </p>
+          <Button onClick={() => generateQuizFn()}>Start Quiz</Button>
         </CardContent>
-        <CardFooter>
-          <Button onClick={() => generateQuizFn()} className="w-full">
-            Start Quiz
-          </Button>
-        </CardFooter>
       </Card>
     );
   }
 
   const question = quizData[currentQuestion];
+  const last = currentQuestion === quizData.length - 1;
 
   return (
-    <Card className="mx-2">
-      <CardHeader>
-        <CardTitle>
+    <Card>
+      <CardHeader className="gap-3">
+        <p className="text-sm text-muted-foreground">
           Question {currentQuestion + 1} of {quizData.length}
-        </CardTitle>
+        </p>
+        <Progress
+          value={((currentQuestion + 1) / quizData.length) * 100}
+          aria-label={`Question ${currentQuestion + 1} of ${quizData.length}`}
+        />
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-lg font-medium">{question.question}</p>
+      <CardContent className="space-y-5">
+        <h2 id="quiz-question" className="text-lg leading-snug font-semibold">
+          {question.question}
+        </h2>
         <RadioGroup
+          // Remounted per question, so focus and roving tabindex start again.
+          key={currentQuestion}
+          aria-labelledby="quiz-question"
           onValueChange={handleAnswer}
           value={answers[currentQuestion]?.toString() ?? ""}
-          className="space-y-2"
+          className="gap-2"
         >
           {question.options.map((option: string, index: number) => (
-            <div key={index} className="flex items-center space-x-2">
+            // The whole row is the label, so the whole row is the target.
+            <Label
+              key={index}
+              htmlFor={`option-${index}`}
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 leading-snug font-normal transition-colors hover:bg-accent has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
+            >
               {/* The value is the index, so two identically-worded options
                   remain distinguishable. */}
               <RadioGroupItem value={index.toString()} id={`option-${index}`} />
-              <Label htmlFor={`option-${index}`}>{option}</Label>
-            </div>
+              {option}
+            </Label>
           ))}
         </RadioGroup>
 
         {showExplanation && (
-          <div className="mt-4 rounded-lg bg-muted p-4">
-            <p className="font-medium">Explanation:</p>
-            <p className="text-muted-foreground">{question.explanation}</p>
+          <div role="status" className="rounded-lg bg-muted p-4 text-sm">
+            <p className="font-medium">Explanation</p>
+            <p className="mt-1 leading-relaxed text-muted-foreground">{question.explanation}</p>
           </div>
         )}
-      </CardContent>
-      <CardFooter className="flex flex-col gap-4">
-        {/* What the questions were grounded in, so a user can see the set came
-            from real postings and reporting rather than the model's idea of
-            the field. */}
-        {quiz?.citations.length ? (
-          <SourceChips citations={quiz.citations} className="w-full" />
-        ) : null}
-        <div className="flex w-full justify-between">
+
+        <div className="flex flex-wrap justify-end gap-2">
           {!showExplanation && (
             <Button
               onClick={() => setShowExplanation(true)}
               variant="outline"
               disabled={!hasAnswered}
             >
-              Show Explanation
+              Show explanation
             </Button>
           )}
-          <Button onClick={handleNext} disabled={!hasAnswered || savingResult} className="ml-auto">
-            {savingResult && <BarLoader className="mt-4" width={"100%"} color="gray" />}
-            {currentQuestion < quizData.length - 1 ? "Next Question" : "Finish Quiz"}
+          <Button onClick={handleNext} disabled={!hasAnswered || savingResult}>
+            {savingResult ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {last ? "Finish quiz" : "Next question"}
           </Button>
         </div>
-      </CardFooter>
+      </CardContent>
+      {/* What the questions were grounded in, so a user can see the set came
+          from real postings and reporting rather than the model's idea of
+          the field. */}
+      {quiz?.citations.length ? (
+        <CardFooter className="border-t pt-5">
+          <SourceChips citations={quiz.citations} className="w-full" />
+        </CardFooter>
+      ) : null}
     </Card>
   );
 }

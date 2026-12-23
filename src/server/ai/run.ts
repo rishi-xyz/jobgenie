@@ -10,20 +10,23 @@ import {
 } from "ai";
 import type { z } from "zod";
 
-import type { AiFeature } from "@/generated/prisma/enums";
 import { client } from "@/lib/prisma";
 import { log } from "@/lib/logger";
 import {
   AiError,
   AiTimeoutError,
   InvalidOutputError,
+  isKeyRejected,
+  isOutOfCredit,
+  KeyRejectedError,
   NoProviderError,
   OutputBlockedError,
+  OwnKeyRequiredError,
   ProviderError,
 } from "@/server/ai/errors";
 import { checkInput, checkOutput } from "@/server/ai/guardrails";
 import { touchProviderKey } from "@/server/ai/keys";
-import { AI_MAX_RETRIES, AI_TIMEOUT_MS } from "@/server/ai/models";
+import { AI_MAX_RETRIES, AI_TIMEOUT_MS, type AiFeature } from "@/server/ai/models";
 import { resolveModel, type ResolvedModel } from "@/server/ai/providers";
 import { estimateTokens, reconcile, refund, reserve } from "@/server/ai/quota";
 
@@ -57,6 +60,8 @@ export type RunOptions<S extends z.ZodType> = {
   schemaDescription?: string;
   /** Run moderation on input and output for this call. */
   moderate?: boolean;
+  /** Refuse to run on the shared allowance. For calls too large for it. */
+  ownKeyOnly?: boolean;
 };
 
 export type RunResult<T> = {
@@ -90,6 +95,7 @@ export async function runStructured<S extends z.ZodType>(
   // key. A fallback never downgrades BYOK to the shared tier mid-request, so
   // the quota decision stays valid for the whole call.
   const primary = chain[0];
+  if (options.ownKeyOnly && !primary.byok) throw new OwnKeyRequiredError("No key of their own");
   const fullPrompt = `${options.system}\n\n${options.prompt}`;
   const estimated = estimateTokens(fullPrompt, primary.maxOutputTokens);
 
@@ -116,11 +122,14 @@ export async function runStructured<S extends z.ZodType>(
 
     // --- generation, walking the fallback chain ---------------------------
     const attempts: { provider: string; model: string; error: string }[] = [];
+    let outOfCredit = false;
+    let keyRejected = false;
 
     for (const leg of chain) {
       // Only legs matching the quota decision are eligible, so a BYOK call
       // cannot silently fall back onto the shared allowance it never reserved.
       if (leg.byok !== primary.byok) continue;
+      if (leg.onlyWithoutCredit && !outOfCredit) continue;
 
       try {
         const result = await callProvider(leg, options);
@@ -183,6 +192,8 @@ export async function runStructured<S extends z.ZodType>(
         // A schema failure is the model's fault, not the provider's, so the
         // next leg gets a chance at it too.
         const message = error instanceof Error ? error.message : String(error);
+        if (leg.byok && isOutOfCredit(error)) outOfCredit = true;
+        if (leg.byok && isKeyRejected(error)) keyRejected = true;
         attempts.push({ provider: leg.provider, model: leg.modelId, error: message });
         logger.warn(
           { provider: leg.provider, model: leg.modelId, err: message },
@@ -193,6 +204,8 @@ export async function runStructured<S extends z.ZodType>(
 
     // Every leg failed.
     const lastError = attempts.at(-1)?.error ?? "unknown";
+    // Waiting will not fix this one, and only its owner can. Logged below.
+    if (keyRejected) throw new KeyRejectedError(`Key rejected: ${lastError}`);
     await logAiRequest({
       userId: options.userId,
       feature: options.feature,
@@ -205,6 +218,7 @@ export async function runStructured<S extends z.ZodType>(
     throw new ProviderError(
       `All ${attempts.length} provider attempts failed: ${lastError}`,
       attempts,
+      outOfCredit,
     );
   } catch (error) {
     if (error instanceof AiError && error.code !== "PROVIDER_ERROR") {

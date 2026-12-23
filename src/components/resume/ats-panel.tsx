@@ -11,23 +11,22 @@ import type { KeywordGapReport } from "@/server/resume/keywords";
 /**
  * The free half of the teardown.
  *
- * Everything here is computed in code — the structural checks and the keyword
- * counts — so it renders before any model runs, updates as the user types, and
- * is still there when the daily quota is gone.
+ * Everything here is computed in code, the structural checks and the keyword
+ * counts, so it is still there when the model fails or the daily quota is gone.
  */
 
 export function scoreTone(score: number): string {
-  if (score >= 80) return "text-emerald-600 dark:text-emerald-400";
-  if (score >= 60) return "text-amber-600 dark:text-amber-400";
-  return "text-rose-600 dark:text-rose-400";
+  if (score >= 80) return "text-success";
+  if (score >= 60) return "text-warning";
+  return "text-destructive";
 }
 
-export function AtsPanel({ audit, compact = false }: { audit: AtsAudit; compact?: boolean }) {
+export function AtsPanel({ audit }: { audit: AtsAudit }) {
   const failed = audit.checks.filter((check) => !check.passed);
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
             <CardTitle className="text-base">ATS readability</CardTitle>
@@ -38,42 +37,38 @@ export function AtsPanel({ audit, compact = false }: { audit: AtsAudit; compact?
             </CardDescription>
           </div>
           <div className="text-right">
-            <div className={`text-3xl font-semibold tabular-nums ${scoreTone(audit.score)}`}>
+            <div
+              className={`font-display text-3xl font-bold tabular-nums ${scoreTone(audit.score)}`}
+            >
               {audit.score}
             </div>
             <div className="text-xs text-muted-foreground">of 100</div>
           </div>
         </div>
-        <Progress value={audit.score} className="mt-2 h-1.5" />
+        <Progress
+          value={audit.score}
+          className="mt-2 h-1.5"
+          aria-label={`ATS readability: ${audit.score} of 100`}
+        />
       </CardHeader>
 
-      <CardContent className="space-y-1.5">
+      <CardContent className="space-y-3">
         {/* Failures first: the fix list is what the user came for. */}
-        {[...failed, ...(compact ? [] : audit.checks.filter((check) => check.passed))].map(
-          (check) => (
-            <div key={check.id} className="flex items-start gap-2.5 text-sm">
-              {check.passed ? (
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              ) : check.severity === "HIGH" ? (
-                <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-              ) : (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              )}
-              <div className="min-w-0">
-                <span className={check.passed ? "text-muted-foreground" : "font-medium"}>
-                  {check.label}
-                </span>
-                <span className="text-muted-foreground"> — {check.detail}</span>
-              </div>
+        {[...failed, ...audit.checks.filter((check) => check.passed)].map((check) => (
+          <div key={check.id} className="flex items-start gap-2.5 text-sm">
+            {check.passed ? (
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            ) : check.severity === "HIGH" ? (
+              <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            )}
+            <div className="min-w-0">
+              <p className={check.passed ? "" : "font-medium"}>{check.label}</p>
+              <p className="text-muted-foreground">{check.detail}</p>
             </div>
-          ),
-        )}
-
-        {compact && failed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            All {audit.checks.length} checks pass. {audit.wordCount} words.
-          </p>
-        ) : null}
+          </div>
+        ))}
       </CardContent>
     </Card>
   );
@@ -87,9 +82,20 @@ export function KeywordPanel({ keywords }: { keywords: KeywordGapReport }) {
         ? `${keywords.sampleSize} postings you are matched against`
         : `${keywords.sampleSize} recent postings`;
 
+  if (keywords.sampleSize === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Keywords</CardTitle>
+          <CardDescription>There are no postings to compare your resume with yet.</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base">Keywords</CardTitle>
         <CardDescription>
           {/* Counted, not guessed — so "add Terraform" is an argument, not an

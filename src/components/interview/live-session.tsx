@@ -221,7 +221,7 @@ export default function LiveSession({
   const recorder = useRecorder({
     maxSeconds: MAX_ANSWER_SECONDS,
     onAutoStop: () => {
-      toast.info("That is the longest answer we can transcribe — sending what you said.");
+      toast.info("That is the longest answer we can transcribe. Sending what you said.");
       stopAndSendRef.current();
     },
   });
@@ -348,12 +348,10 @@ export default function LiveSession({
       {/* --- the current question ------------------------------------------ */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            Interviewer
-          </CardTitle>
+          <CardTitle className="text-sm font-medium text-muted-foreground">Interviewer</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-lg leading-relaxed">
+          <p className="font-display text-xl leading-snug font-medium sm:text-2xl">
             {currentQuestion?.text ?? "Waiting for the next question…"}
           </p>
 
@@ -367,7 +365,7 @@ export default function LiveSession({
                 void play(currentQuestion.id);
               }}
             >
-              <Volume2 className="mr-2 size-4" aria-hidden />
+              <Volume2 className="size-4" aria-hidden />
               {needsGesture ? "Play the question" : "Hear it"}
             </Button>
           ) : null}
@@ -394,11 +392,11 @@ export default function LiveSession({
           />
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => submit({ text: typed })} disabled={busy || !typed.trim()}>
-              {busy ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : null}
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
               Send answer
             </Button>
             <Button variant="ghost" onClick={() => setTyping(false)} disabled={busy}>
-              <Mic className="mr-2 size-4" aria-hidden />
+              <Mic className="size-4" aria-hidden />
               Speak instead
             </Button>
           </div>
@@ -407,19 +405,19 @@ export default function LiveSession({
         <div className="flex flex-wrap items-center gap-3">
           {phase === "recording" ? (
             <Button onClick={stopAndSend} variant="destructive">
-              <Square className="mr-2 size-4" aria-hidden />
+              <Square className="size-4" aria-hidden />
               Stop and send
             </Button>
           ) : (
             <Button onClick={startRecording} disabled={busy || !currentQuestion}>
               {phase === "sending" ? (
                 <>
-                  <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
                   Transcribing…
                 </>
               ) : (
                 <>
-                  <Mic className="mr-2 size-4" aria-hidden />
+                  <Mic className="size-4" aria-hidden />
                   Answer out loud
                 </>
               )}
@@ -440,7 +438,7 @@ export default function LiveSession({
             </span>
           ) : (
             <Button variant="ghost" onClick={() => setTyping(true)} disabled={busy}>
-              <Keyboard className="mr-2 size-4" aria-hidden />
+              <Keyboard className="size-4" aria-hidden />
               Type instead
             </Button>
           )}
@@ -449,7 +447,7 @@ export default function LiveSession({
 
       {readyToFinish ? (
         <Card className="border-primary/40">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">
               That is every question. Finish to get the debrief: a score, what you showed, and what
               to work on.
@@ -457,7 +455,7 @@ export default function LiveSession({
             <Button onClick={finish} disabled={busy}>
               {phase === "finishing" ? (
                 <>
-                  <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
                   Writing the debrief…
                 </>
               ) : (
@@ -476,16 +474,14 @@ export default function LiveSession({
       {/* --- the transcript ------------------------------------------------ */}
       {turns.length > 1 ? (
         <section className="space-y-4" aria-label="Interview transcript">
-          <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            So far
-          </h2>
+          <h2 className="text-lg font-semibold">So far</h2>
           <ol className="space-y-4">
             {turns.slice(0, -1).map((turn) => (
               <li key={turn.id} className="space-y-2">
                 <div
                   className={cn(
                     "rounded-lg border p-3 text-sm",
-                    turn.role === "CANDIDATE" ? "bg-muted/40" : "bg-background",
+                    turn.role === "CANDIDATE" ? "bg-muted" : "bg-card",
                   )}
                 >
                   <p className="mb-1 text-xs font-medium text-muted-foreground">

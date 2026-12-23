@@ -8,10 +8,9 @@ import { jobSkills, mentionsSkill, normaliseSkill } from "@/server/jobs/match";
  *
  * The same idea as the resume keyword report, aimed at a different question.
  * That one asks "what is missing from this document"; this asks "what is
- * missing from me", and so it reads the profile's own skill list as well as
- * the resume, and reports demand for everything — covered or not — because a
- * radar with only the holes on it tells a user nothing about where they
- * already stand.
+ * missing from me", and so it reads the profile's own skill list, and reports
+ * demand for everything, covered or not, because a radar with only the holes
+ * on it tells a user nothing about where they already stand.
  *
  * Demand is counted across the postings this user is actually matched against,
  * which is the only sample that answers "in your field" honestly. A plan built
@@ -26,8 +25,6 @@ export type SkillDemand = {
   /** Share of the sample, 0-1. */
   share: number;
   covered: boolean;
-  /** Where the coverage was found, for the UI to explain itself. */
-  evidence: "resume" | "profile" | null;
 };
 
 export type GapRadar = {
@@ -46,7 +43,7 @@ export async function skillRadar(
   userId: string,
   options: { sampleSize?: number } = {},
 ): Promise<GapRadar> {
-  const [matches, profile, resume] = await Promise.all([
+  const [matches, profile] = await Promise.all([
     client.jobMatch.findMany({
       where: { userId },
       orderBy: { score: "desc" },
@@ -57,19 +54,13 @@ export async function skillRadar(
       },
     }),
     client.profile.findUnique({ where: { userId }, select: { skills: true } }),
-    client.resume.findFirst({
-      where: { userId },
-      orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }],
-      select: { content: true },
-    }),
   ]);
 
   if (matches.length === 0) {
     return { demand: [], gaps: [], sampleSize: 0, averageScore: null, empty: true };
   }
 
-  const resumeText = resume?.content ?? "";
-  const profileSkills = profile?.skills ?? [];
+  const profileSkills = new Set((profile?.skills ?? []).map(normaliseSkill));
 
   // Demand, de-duplicated per posting so one tag list cannot inflate a count.
   const demand = new Map<string, { label: string; count: number }>();
@@ -94,24 +85,12 @@ export async function skillRadar(
 
   const rows: SkillDemand[] = [...demand.values()]
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
-    .map(({ label, count }) => {
-      const inResume = resumeText ? mentionsSkill(resumeText, label) : false;
-      const inProfile = profileSkills.some(
-        (skill) => normaliseSkill(skill) === normaliseSkill(label),
-      );
-
-      return {
-        skill: label,
-        postings: count,
-        share: count / matches.length,
-        covered: inResume || inProfile,
-        /**
-         * The resume wins when both have it: that is the document an employer
-         * reads, so "it is on your resume" is the stronger statement.
-         */
-        evidence: inResume ? ("resume" as const) : inProfile ? ("profile" as const) : null,
-      };
-    });
+    .map(({ label, count }) => ({
+      skill: label,
+      postings: count,
+      share: count / matches.length,
+      covered: profileSkills.has(normaliseSkill(label)),
+    }));
 
   const scored = matches.filter((match) => match.score !== null);
 

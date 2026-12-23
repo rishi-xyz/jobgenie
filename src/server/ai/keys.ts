@@ -83,23 +83,6 @@ export async function validateProviderKey(
         };
       }
 
-      case "GOOGLE": {
-        // The key goes in a query parameter for this API, which is why the URL
-        // is built here and never logged.
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-          { signal: timeout },
-        );
-        if (response.ok) return { ok: true };
-        return {
-          ok: false,
-          reason:
-            response.status === 400 || response.status === 403
-              ? "the key was not accepted"
-              : `HTTP ${response.status}`,
-        };
-      }
-
       case "OPENAI_COMPATIBLE": {
         const response = await fetch("https://api.openai.com/v1/models", {
           headers: { Authorization: `Bearer ${apiKey}` },
@@ -116,6 +99,10 @@ export async function validateProviderKey(
         // Validating this needs an account id as well as a token, so it is
         // handled by the server-side env config rather than offered as BYOK.
         return { ok: false, reason: "Workers AI is configured server-side, not per user" };
+
+      case "GOOGLE":
+        // Retired: only old usage rows still name it.
+        return { ok: false, reason: "Google keys are no longer supported" };
 
       default: {
         const exhaustive: never = provider;
@@ -263,6 +250,11 @@ export async function getDecryptedKey(
     });
     return null;
   }
+}
+
+/** Whether the user has a key that works, without decrypting it. */
+export async function hasOwnKey(userId: string): Promise<boolean> {
+  return (await client.userProviderKey.count({ where: { userId, status: "ACTIVE" } })) > 0;
 }
 
 /** Records that a key served a request, for the "last used" column. */

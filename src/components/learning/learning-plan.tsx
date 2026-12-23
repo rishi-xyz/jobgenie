@@ -37,9 +37,9 @@ export function LearningPlanCard({
    * button rather than getting it back as a toast.
    */
   const blocked = radar.empty
-    ? "Match some jobs first — a plan built on no postings would be a guess."
+    ? "Match some jobs first. A plan built on no postings would be a guess."
     : radar.gaps.length === 0
-      ? "Your resume already covers everything your matched postings ask for."
+      ? "Your profile already covers everything your matched postings ask for."
       : null;
   const [pending, startTransition] = useTransition();
 
@@ -76,15 +76,15 @@ export function LearningPlanCard({
           <CardTitle className="text-base">No plan yet</CardTitle>
           <CardDescription>
             A plan is assembled from the gaps above: real articles for the skills your matched
-            postings ask for and your resume does not mention.
+            postings ask for and your profile does not mention.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button onClick={build} disabled={pending || blocked !== null}>
             {pending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Sparkles className="mr-2 h-4 w-4" />
+              <Sparkles className="h-4 w-4" />
             )}
             Build a plan
           </Button>
@@ -103,7 +103,7 @@ export function LearningPlanCard({
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="text-base">{plan.title}</CardTitle>
@@ -111,21 +111,27 @@ export function LearningPlanCard({
               <CardDescription>
                 {progress.done} of {progress.total} done
                 {progress.minutesLeft > 0
-                  ? ` · about ${readingTime(progress.minutesLeft)} left`
+                  ? `, about ${readingTime(progress.minutesLeft)} left`
                   : ""}
               </CardDescription>
             ) : null}
           </div>
           <Button variant="outline" size="sm" onClick={build} disabled={pending}>
             {pending ? (
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <RefreshCw className="mr-2 h-3.5 w-3.5" />
+              <RefreshCw className="h-3.5 w-3.5" />
             )}
             Rebuild
           </Button>
         </div>
-        {progress ? <Progress value={progress.percent} className="mt-2 h-1.5" /> : null}
+        {progress ? (
+          <Progress
+            value={progress.percent}
+            className="mt-2 h-1.5"
+            aria-label={`${progress.done} of ${progress.total} done`}
+          />
+        ) : null}
       </CardHeader>
 
       <CardContent className="space-y-5">
@@ -135,7 +141,7 @@ export function LearningPlanCard({
 
         {[...bySkill.entries()].map(([skill, items]) => (
           <div key={skill}>
-            <p className="mb-2 text-sm font-medium">{skill}</p>
+            <h3 className="mb-2 text-sm font-medium">{skill}</h3>
             <div className="space-y-2">
               {items.map((entry) => {
                 const checked = done.has(entry.id);

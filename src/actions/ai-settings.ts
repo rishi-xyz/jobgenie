@@ -24,7 +24,7 @@ import { requireUserForAction } from "@/server/auth/require-user";
  * there is no endpoint to abuse into leaking one.
  */
 
-const BYOK_PROVIDERS = ["OPENROUTER", "GOOGLE", "OPENAI_COMPATIBLE"] as const;
+const BYOK_PROVIDERS = ["OPENROUTER", "OPENAI_COMPATIBLE"] as const;
 
 const saveKeySchema = z.object({
   provider: z.enum(BYOK_PROVIDERS),

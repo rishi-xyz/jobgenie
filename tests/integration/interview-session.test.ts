@@ -151,7 +151,7 @@ describe("starting a session", () => {
     expect(session.citations[0]!.title).toBe("Senior Platform Engineer");
 
     // Retrieval is paid for once per session, not once per question: the
-    // posting and the resume are the same documents all the way through.
+    // posting is the same document all the way through.
     await answer(session.id, 2);
     expect(groundInterview).toHaveBeenCalledTimes(1);
   });

@@ -1,85 +1,85 @@
-import { BrainCircuit } from "lucide-react";
 import Link from "next/link";
-import { Button } from "../ui/button";
 
-export const MarketingFooter = () => {
+import { Logo } from "@/components/globals/logo";
+import { LampShape } from "@/components/marketing/lamp";
+import { type RibbonPoint, SmokeRibbon } from "@/components/marketing/smoke";
+import { Button } from "@/components/ui/button";
+
+const SMOKE: RibbonPoint[] = [
+  { x: 266, y: 330, width: 12 },
+  { x: 330, y: 290, width: 32 },
+  { x: 420, y: 250, width: 62 },
+  { x: 530, y: 270, width: 84 },
+  { x: 640, y: 310, width: 96 },
+  { x: 750, y: 240, width: 106 },
+  { x: 800, y: 100, width: 116 },
+  { x: 880, y: -60, width: 128 },
+  { x: 960, y: -180, width: 136 },
+];
+
+/** The field here is the lamp's own colour, so the lamp is gold in both themes. */
+const GOLD_LAMP = {
+  "--lamp": "oklch(0.85 0.165 86)",
+  "--lamp-shade": "oklch(0.72 0.16 66)",
+  "--lamp-light": "oklch(0.95 0.08 95)",
+  "--lamp-trim": "oklch(0.61 0.225 8)",
+} as React.CSSProperties;
+
+const LINKS = [
+  { href: "#score", label: "How scoring works" },
+  { href: "#what-it-does", label: "What it does" },
+  { href: "#cost", label: "What it costs" },
+  { href: "#questions", label: "Questions" },
+] as const;
+
+/** The last call to act, and only links that go somewhere. */
+export function MarketingFooter() {
   return (
-    <footer className="bg-muted py-12 md:py-16">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-5">
-          <div className="col-span-2">
-            <Link href="/" className="mb-4 flex items-center space-x-2">
-              <BrainCircuit className="h-8 w-8 text-primary" />
-              <span className="text-xl font-bold">JobGenie</span>
-            </Link>
-            <p className="mb-4 max-w-xs text-muted-foreground">
-              AI-powered career guidance to help you achieve your professional goals.
+    <footer>
+      <div className="relative overflow-clip bg-deep text-deep-foreground">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-0 lg:pt-0">
+          <div className="relative z-10 lg:py-28">
+            <p className="font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.025em] text-balance sm:text-5xl md:text-6xl">
+              See what today&apos;s postings score for you
             </p>
-            <div className="flex space-x-4">
-              {["twitter", "facebook", "instagram", "linkedin"].map((social) => (
-                <Button key={social} variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-                  <span className="sr-only">{social}</span>
-                  <div className="h-4 w-4 rounded-full bg-foreground" />
-                </Button>
-              ))}
-            </div>
+            <Button
+              asChild
+              size="lg"
+              className="mt-8 bg-marker text-marker-foreground hover:bg-marker/90"
+            >
+              <Link href="/sign-in?mode=sign-up">Create a free account</Link>
+            </Button>
           </div>
-
-          <div>
-            <h4 className="mb-4 font-semibold">Product</h4>
-            <ul className="space-y-2">
-              {["Features", "Pricing", "Testimonials", "FAQ"].map((item) => (
-                <li key={item}>
-                  <Link
-                    href="#"
-                    className="text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 font-semibold">Company</h4>
-            <ul className="space-y-2">
-              {["About", "Blog", "Careers", "Press"].map((item) => (
-                <li key={item}>
-                  <Link
-                    href="#"
-                    className="text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 font-semibold">Legal</h4>
-            <ul className="space-y-2">
-              {["Terms", "Privacy", "Cookies", "Licenses"].map((item) => (
-                <li key={item}>
-                  <Link
-                    href="#"
-                    className="text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <svg
+            viewBox="0 0 640 480"
+            className="w-full self-end overflow-visible"
+            aria-hidden="true"
+            style={GOLD_LAMP}
+          >
+            <SmokeRibbon id="footer-smoke" points={SMOKE} edge="var(--deep)" />
+            <LampShape transform="translate(-20 280)" />
+          </svg>
         </div>
-
-        <div className="-center flex flex-col justify-center border-t border-border pt-8 md:flex-row">
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} JobGenie. All rights reserved.
-          </p>
-        </div>
+      </div>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
+        <Logo />
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            {LINKS.map(({ href, label }) => (
+              <li key={href}>
+                <a href={href} className="hover:text-foreground">
+                  {label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <Link href="/dashboard" className="hover:text-foreground">
+                Log in
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );
-};
+}

@@ -89,7 +89,7 @@ export const CRON_TASKS: Record<CronTaskName, CronTask> = {
        * The limit is the point. The Workers AI free tier is 10,000 neurons a
        * **day, account-wide**, so a backfill that indexed every posting a feed
        * returned would spend the whole budget in one run and leave the users'
-       * own cover letters unserved. 200 documents a run, every few hours,
+       * own requests unserved. 200 documents a run, every few hours,
        * converges within a day and leaves headroom.
        */
       return { ...(await backfill({ limit: 200, signal })) };
@@ -113,7 +113,7 @@ export const CRON_TASKS: Record<CronTaskName, CronTask> = {
 
   "matches:compute": {
     name: "matches:compute",
-    description: "Score every onboarded user's profile and resume against recent postings.",
+    description: "Score every onboarded user's profile against recent postings.",
     maxDurationMs: 5 * 60_000,
     async run({ signal }) {
       /**

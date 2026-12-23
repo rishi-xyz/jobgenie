@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
  *
  * The schedule runs every six hours, which suits a corpus that changes a few
  * hundred postings a day but not the minute after someone finishes onboarding
- * or rewrites their resume — when an empty or stale match list is the first
+ * or changes their profile — when an empty or stale match list is the first
  * thing they see. It costs no model calls, so there is nothing to meter.
  */
 export function RefreshMatchesButton({ variant = "outline" }: { variant?: "outline" | "default" }) {

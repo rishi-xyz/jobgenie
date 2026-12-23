@@ -2,12 +2,15 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mic } from "lucide-react";
+import { FileText, Loader2, Mic } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { startInterview } from "@/actions/interview-live";
+import { ResumeFileField } from "@/components/resume/resume-file-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { describeField, FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,6 +23,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { unwrapAiResult } from "@/lib/ai-result";
 import { interviewSetupSchema, type InterviewSetupOutput } from "@/lib/schema";
+import { uploadResume } from "@/lib/upload-resume";
 import type { InterviewSessionView } from "@/server/interview/session";
 
 /**
@@ -28,6 +32,9 @@ import type { InterviewSessionView } from "@/server/interview/session";
  * Four fields, and the defaults are chosen so that pressing the button without
  * touching any of them gives a sensible interview — a setup screen that has to
  * be filled in is a setup screen people abandon.
+ *
+ * With `fromResume` the same fields come with a file, and the interview is
+ * about what is in it.
  */
 
 const CATEGORIES = [
@@ -55,13 +62,18 @@ export default function LiveSetup({
   defaultRole,
   jobId,
   jobTitle,
+  fromResume = false,
   onStarted,
 }: {
   defaultRole?: string;
   jobId?: string | null;
   jobTitle?: string | null;
-  onStarted: (session: InterviewSessionView) => void;
+  /** Ask for a resume, and send it to the route that reads one. */
+  fromResume?: boolean;
+  onStarted?: (session: InterviewSessionView) => void;
 }) {
+  const router = useRouter();
+  const [file, setFile] = useState<File | null>(null);
   const [starting, setStarting] = useState(false);
 
   const {
@@ -87,11 +99,25 @@ export default function LiveSetup({
 
   const onSubmit = async (values: InterviewSetupOutput) => {
     setStarting(true);
+    if (fromResume) {
+      if (!file) return setStarting(false);
+      const result = await uploadResume<{ sessionId: string }>("/api/resume/interview", file, {
+        role: values.role,
+        category: values.category,
+        difficulty: values.difficulty,
+        plannedTurns: String(values.plannedTurns ?? 5),
+      });
+      // The page there picks up whichever interview is in progress. The button
+      // stays busy until it has.
+      if (unwrapAiResult(result)) router.push("/interview/live");
+      else setStarting(false);
+      return;
+    }
     try {
       const session = unwrapAiResult(await startInterview(values), {
         fallback: "The interview could not be started.",
       });
-      if (session) onStarted(session);
+      if (session) onStarted?.(session);
     } finally {
       setStarting(false);
     }
@@ -100,10 +126,11 @@ export default function LiveSetup({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Start a spoken interview</CardTitle>
+        <CardTitle>{fromResume ? "Upload your resume" : "Start a spoken interview"}</CardTitle>
         <CardDescription>
-          You speak, the interviewer listens and asks what follows from your answer. Every question
-          is on screen as text too, and you can type an answer instead at any point.
+          {fromResume
+            ? "The interviewer reads it once, then asks about what you say you have done. You can answer out loud or type."
+            : "You speak, the interviewer listens and asks what follows from your answer. Every question is on screen as text too, and you can type an answer instead at any point."}
           {jobTitle ? (
             <>
               {" "}
@@ -115,20 +142,27 @@ export default function LiveSetup({
 
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {fromResume ? (
+            <div className="space-y-2">
+              <ResumeFileField file={file} onChange={setFile} disabled={starting} />
+              <p className="text-sm text-muted-foreground">
+                The file is not stored. Your email, phone number and links are taken out before the
+                text goes to your AI provider, but your name is not. The questions and your answers
+                are saved with the interview.
+              </p>
+            </div>
+          ) : null}
+
           <div className="space-y-2">
             <Label htmlFor="role">Role you are interviewing for</Label>
             <Input
               id="role"
               placeholder="Senior Backend Engineer"
               autoComplete="off"
-              aria-describedby={errors.role ? "role-error" : undefined}
+              {...describeField("role", errors.role)}
               {...register("role")}
             />
-            {errors.role ? (
-              <p id="role-error" className="text-sm text-destructive">
-                {errors.role.message}
-              </p>
-            ) : null}
+            <FieldError id="role-error" message={errors.role?.message} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -200,29 +234,36 @@ export default function LiveSetup({
                 in the app per minute. */}
             <Tooltip>
               <TooltipTrigger asChild>
-                <p className="w-fit cursor-help text-xs text-muted-foreground underline decoration-dotted">
+                <button
+                  type="button"
+                  className="w-fit cursor-help rounded-sm text-xs text-muted-foreground underline decoration-dotted underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
                   What does this cost?
-                </p>
+                </button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
-                Each question is one model call, each answer is transcribed, and each question can
-                be spoken aloud — all against your daily allowance. Audio is the one part that your
-                own API key cannot cover, because no provider we support offers it.
+                {fromResume
+                  ? "Your own key pays for reading the resume and for every question. Transcribing and speaking use the shared daily allowance, because no provider we support offers audio."
+                  : "Each question is one model call, each answer is transcribed, and each question can be spoken aloud. All of it counts against your daily allowance. Audio is the one part that your own API key cannot cover, because no provider we support offers it."}
               </TooltipContent>
             </Tooltip>
           </div>
 
           <input type="hidden" {...register("jobId")} />
 
-          <Button type="submit" disabled={starting} className="w-full sm:w-auto">
+          <Button
+            type="submit"
+            disabled={starting || (fromResume && !file)}
+            className="w-full sm:w-auto"
+          >
             {starting ? (
               <>
-                <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                Writing the first question…
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                {fromResume ? "Reading your resume" : "Writing the first question…"}
               </>
             ) : (
               <>
-                <Mic className="mr-2 size-4" aria-hidden />
+                {fromResume ? <FileText aria-hidden /> : <Mic className="size-4" aria-hidden />}
                 Start interview
               </>
             )}

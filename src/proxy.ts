@@ -28,7 +28,6 @@ const PROTECTED = [
   "/jobs",
   "/applications",
   "/resume",
-  "/ai-cover-letter",
   "/interview",
   "/learn",
   "/insights",

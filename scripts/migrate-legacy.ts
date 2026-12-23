@@ -14,12 +14,11 @@
  *
  * What cannot be carried over
  * ---------------------------
- * OAuth Account rows. The old NextAuth setup used a JWT strategy with no
- * adapter, so no provider tokens or account ids were ever persisted. Users
- * therefore sign in once more after the migration; Better Auth's
- * accountLinking (trustedProviders: google, github) then attaches the new
- * Account row to the migrated User by its verified email, so they keep all
- * their data.
+ * Sign-in. The old app only had Google and GitHub sign-in, and this one only
+ * has email and password, so migrated users arrive with no password. There is
+ * no password reset, and signing up again is refused because the address is
+ * already taken: until one of those changes, THEY CANNOT SIGN IN. Their data is
+ * migrated intact.
  */
 import { Client } from "pg";
 
@@ -181,8 +180,8 @@ async function main() {
         id: row.id,
         email,
         name: row.name ?? email.split("@")[0]!,
-        // These accounts authenticated via Google/GitHub, both of which verify
-        // email, so the address is trustworthy for account linking.
+        // The old app signed people in through Google and GitHub, which both
+        // verify the address.
         emailVerified: true,
         image: row.imageUrl,
         createdAt: row.createdAt ?? new Date(),
@@ -217,82 +216,7 @@ async function main() {
     bump("profiles.migrated");
   }
 
-  // ---- Resume --------------------------------------------------------------
-  const resumes = await legacy.query<{
-    id: string;
-    userId: string;
-    content: string;
-    createdAt: Date;
-    updatedAt: Date;
-  }>(`SELECT * FROM "Resume"`);
-
-  for (const row of resumes.rows) {
-    const userId = userIdMap.get(row.userId);
-    if (!userId) {
-      bump("resumes.skipped_orphan");
-      continue;
-    }
-    if (!DRY_RUN) {
-      await prisma.resume.upsert({
-        where: { id: row.id },
-        create: {
-          id: row.id,
-          userId,
-          title: "Imported resume",
-          content: row.content ?? "",
-          // The old schema allowed exactly one resume per user, so each
-          // imported resume is that user's primary.
-          isPrimary: true,
-          createdAt: row.createdAt ?? new Date(),
-        },
-        update: { content: row.content ?? "" },
-      });
-    }
-    bump("resumes.migrated");
-    // Resume.atsScore and Resume.feedback are intentionally not carried over:
-    // no code path ever wrote to them, so every value is null.
-  }
-
-  // ---- CoverLetter ---------------------------------------------------------
-  const letters = await legacy.query<{
-    id: string;
-    userId: string;
-    content: string;
-    jobDescription: string | null;
-    companyName: string;
-    jobTitle: string;
-    status: string;
-    createdAt: Date;
-  }>(`SELECT * FROM "CoverLetter"`);
-
-  for (const row of letters.rows) {
-    const userId = userIdMap.get(row.userId);
-    if (!userId) {
-      bump("coverLetters.skipped_orphan");
-      continue;
-    }
-    const status =
-      String(row.status).toLowerCase() === "completed"
-        ? ("COMPLETED" as const)
-        : ("DRAFT" as const);
-    if (!DRY_RUN) {
-      await prisma.coverLetter.upsert({
-        where: { id: row.id },
-        create: {
-          id: row.id,
-          userId,
-          companyName: row.companyName,
-          jobTitle: row.jobTitle,
-          jobDescription: row.jobDescription,
-          content: row.content ?? "",
-          status,
-          createdAt: row.createdAt ?? new Date(),
-        },
-        update: { content: row.content ?? "", status },
-      });
-    }
-    bump("coverLetters.migrated");
-  }
+  // Legacy resumes and cover letters are left behind: neither is stored now.
 
   // ---- Assessment -> QuizAttempt + QuizAnswer ------------------------------
   const assessments = await legacy.query<{
@@ -364,7 +288,11 @@ async function main() {
   }
   if (Object.keys(stats).length === 0) console.log("  (nothing found in the legacy database)");
   if (DRY_RUN) console.log("\nDry run: no rows were written.");
-  else console.log("\nDone. Existing users must sign in again once to relink their OAuth account.");
+  else {
+    console.log(
+      "\nDone. Migrated users have no password and there is no password reset, so they cannot sign in yet.",
+    );
+  }
 }
 
 function safeJson(s: string): unknown {

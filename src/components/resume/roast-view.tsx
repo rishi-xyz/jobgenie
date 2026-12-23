@@ -1,188 +1,249 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Flame, Loader2, MessageSquareQuote, Sparkles } from "lucide-react";
+import { EyeOff, Flame, KeyRound, Loader2, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 
-import { roastResume, type RoastResult } from "@/actions/resume-roast";
 import { AtsPanel, KeywordPanel, scoreTone } from "@/components/resume/ats-panel";
+import { ResumeFileField } from "@/components/resume/resume-file-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import useFetch from "@/hooks/use-fetch";
-import { unwrapAiResult } from "@/lib/ai-result";
+import { uploadResume } from "@/lib/upload-resume";
+import { humanize } from "@/lib/utils";
 import type { RoastTone } from "@/server/ai/prompts/resume-roast";
-import type { AtsAudit } from "@/server/resume/ats";
-import type { KeywordGapReport } from "@/server/resume/keywords";
+import type { ResumeReport, Roast } from "@/server/resume/roast";
+import type { ResumeNotes } from "@/server/resume/upload";
 
 /**
- * The teardown page's body.
+ * Upload a resume, get an opinion on it.
  *
- * The structural audit and the keyword counts are rendered from the server's
- * own computation before anything is clicked, so the page is useful without
- * spending a token. The model adds the judgement on top.
+ * The report lives in this component and nowhere else: the server keeps
+ * neither the file nor what was said about it, and the page says so before
+ * anyone relies on coming back to it.
  */
 
 const SEVERITY_STYLES = {
-  HIGH: "border-rose-500/40 bg-rose-500/5",
-  MEDIUM: "border-amber-500/40 bg-amber-500/5",
+  HIGH: "border-destructive/40 bg-destructive/5",
+  MEDIUM: "border-warning/40 bg-warning/5",
   LOW: "border-muted bg-muted/30",
 } as const;
 
-export function RoastView({
-  resumeId,
-  resumeTitle,
-  audit,
-  keywords,
-  job,
-}: {
-  resumeId: string;
-  resumeTitle: string;
-  audit: AtsAudit;
-  keywords: KeywordGapReport;
-  job: { id: string; title: string; company: string } | null;
-}) {
-  const [tone, setTone] = useState<RoastTone>("constructive");
-  const { loading, fn: run, data: result } = useFetch(roastResume);
-  /**
-   * The last successful teardown, kept so a failed re-score — out of quota,
-   * say — does not wipe the one on screen.
-   *
-   * Adjusted during render rather than in an effect: React's documented recipe
-   * for deriving state from changed data, and the only version of this the
-   * compiler does not flag as a cascading render.
-   */
-  const [roast, setRoast] = useState<RoastResult | null>(null);
-  const [seen, setSeen] = useState(result);
+const SEVERITY_LABELS = { HIGH: "Fix first", MEDIUM: "Worth fixing", LOW: "Minor" } as const;
 
-  if (result !== seen) {
-    setSeen(result);
-    if (result?.ok) setRoast(result.data);
-  }
+const TONES = [
+  { value: "brutal", label: "Roast me", icon: Flame },
+  { value: "constructive", label: "Go easy", icon: Sparkles },
+] as const satisfies { value: RoastTone; label: string; icon: typeof Flame }[];
 
-  useEffect(() => {
-    // Toasting is a side effect, so it stays in an effect — and only for a
-    // failure, which carries the real reason: quota, no provider, bad input.
-    if (result && !result.ok) {
-      unwrapAiResult(result, { fallback: "Could not analyse this resume" });
+export function RoastView({ jobId }: { jobId: string | null }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [tone, setTone] = useState<RoastTone>("brutal");
+  const [loading, setLoading] = useState(false);
+  const [report, setReport] = useState<ResumeReport | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  const run = async () => {
+    if (!file) return;
+    setLoading(true);
+    const result = await uploadResume<ResumeReport>("/api/resume/roast", file, {
+      tone,
+      ...(jobId ? { jobId } : {}),
+    });
+    setLoading(false);
+    if (!result.ok) {
+      toast.error(result.message);
+      return;
     }
-  }, [result]);
+    setReport(result.data);
+    // After React has put it on the page. Focus moves too, so a screen reader
+    // starts reading at the result.
+    requestAnimationFrame(() => {
+      resultRef.current?.focus({ preventScroll: true });
+      resultRef.current?.scrollIntoView({ block: "start" });
+    });
+  };
 
-  // The model's verdict can only be as current as the text it was given, so
-  // the deterministic half shown alongside it comes from the same request.
-  const shownAudit = roast?.audit ?? audit;
-  const shownKeywords = roast?.keywords ?? keywords;
+  const roast = report?.roast.ok ? report.roast.data : null;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{resumeTitle}</h1>
-          <p className="text-sm text-muted-foreground">
-            {job ? (
-              <>
-                Scored against <span className="font-medium text-foreground">{job.title}</span> at{" "}
-                {job.company}
-              </>
-            ) : (
-              "Scored against the roles you are targeting"
-            )}
-          </p>
-        </div>
+      <Card>
+        <CardContent className="space-y-5">
+          <ResumeFileField file={file} onChange={setFile} disabled={loading} />
 
-        <div className="flex items-center gap-2">
-          {/* A toggle, not a hidden setting: being roasted without asking for
-              it is not feedback. */}
-          <div className="inline-flex rounded-md bg-muted p-0.5">
-            {(
-              [
-                ["constructive", "Constructive", Sparkles],
-                ["brutal", "Brutal", Flame],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setTone(value)}
-                aria-pressed={tone === value}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm transition-colors ${
-                  tone === value ? "bg-background shadow-sm" : "text-muted-foreground"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              role="group"
+              aria-label="Tone of the feedback"
+              className="inline-flex rounded-full bg-muted p-1"
+            >
+              {TONES.map(({ value, label, icon: Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setTone(value)}
+                  aria-pressed={tone === value}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:py-2.5 ${
+                    tone === value ? "bg-card font-medium shadow-sm" : "text-muted-foreground"
+                  }`}
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Button onClick={run} disabled={loading || !file}>
+              {loading ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+              {loading ? "Reading your resume" : "Get the verdict"}
+            </Button>
+            {loading ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                This can take up to a minute.
+              </p>
+            ) : null}
           </div>
 
-          <Button
-            onClick={() => run(resumeId, { tone, jobId: job?.id ?? null })}
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <MessageSquareQuote className="mr-2 h-4 w-4" />
-            )}
-            {roast ? "Score again" : "Score this resume"}
-          </Button>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            Your file is read once and not stored. Your email, phone number and links are taken out
+            before the text goes to an AI provider, but your name is not. The result is not saved
+            either, so keep this page open while you use it.
+          </p>
+        </CardContent>
+      </Card>
+
+      {report ? (
+        <div
+          ref={resultRef}
+          tabIndex={-1}
+          aria-label="Your result"
+          role="region"
+          className="scroll-mt-20 space-y-6 outline-none"
+        >
+          <Notes notes={report.notes} />
+
+          {!report.roast.ok ? (
+            <Card className="border-warning/50">
+              <CardHeader>
+                <CardTitle className="text-base">The verdict did not come through</CardTitle>
+                <CardDescription>
+                  {report.roast.message} The checks below do not need AI, so they are complete.
+                </CardDescription>
+              </CardHeader>
+              {report.roast.byokWouldHelp ? (
+                <CardContent>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/settings/models">
+                      <KeyRound aria-hidden="true" />
+                      Manage API keys
+                    </Link>
+                  </Button>
+                </CardContent>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {roast ? (
+            <>
+              {roast.roast ? (
+                <blockquote className="rounded-2xl bg-deep p-6 text-deep-foreground sm:p-8">
+                  <Flame className="size-6 text-marker" aria-hidden="true" />
+                  <p className="mt-3 max-w-prose font-display text-xl leading-snug font-semibold sm:text-2xl">
+                    {roast.roast}
+                  </p>
+                </blockquote>
+              ) : null}
+
+              <Scores roast={roast} atsScore={report.audit.score} />
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">The honest opinion</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="max-w-prose leading-relaxed">{roast.verdict}</p>
+                  {roast.strengths.length > 0 ? (
+                    <div>
+                      <p className="mb-1.5 text-sm font-medium">What works</p>
+                      <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                        {roast.strengths.map((strength) => (
+                          <li key={strength}>{strength}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+
+              <Issues issues={roast.issues} />
+            </>
+          ) : null}
+
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <AtsPanel audit={report.audit} />
+            <KeywordPanel keywords={report.keywords} />
+          </div>
+
+          {roast ? <Sections sections={roast.sections} /> : null}
         </div>
-      </div>
-
-      {roast ? <Scores roast={roast} /> : null}
-
-      {roast ? (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">The verdict</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="leading-relaxed">{roast.verdict}</p>
-
-            {roast.roast ? (
-              <blockquote className="border-l-2 border-rose-500/60 pl-4 text-sm italic">
-                {roast.roast}
-              </blockquote>
-            ) : null}
-
-            {roast.strengths.length > 0 ? (
-              <div>
-                <p className="mb-1.5 text-sm font-medium">What works</p>
-                <ul className="space-y-1 text-sm text-muted-foreground">
-                  {roast.strengths.map((strength) => (
-                    <li key={strength}>— {strength}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
       ) : null}
-
-      {roast ? <Issues issues={roast.issues} /> : null}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <AtsPanel audit={shownAudit} />
-        <KeywordPanel keywords={shownKeywords} />
-      </div>
-
-      {roast ? <Sections sections={roast.sections} /> : null}
     </div>
   );
 }
 
-function Scores({ roast }: { roast: RoastResult }) {
+/** What was left out of the reading, so nobody is judged on text they cannot find. */
+function Notes({ notes }: { notes: ResumeNotes }) {
+  if (!notes.hiddenText && !notes.truncated && notes.removed.length === 0) return null;
+
+  return (
+    <Card className="border-warning/50">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <EyeOff className="size-4" aria-hidden="true" />
+          Some of the file was left out
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {notes.removed.length > 0 ? (
+          <div>
+            <p>
+              These lines read like instructions to an AI, so they were not used. An employer who
+              finds them may think less of you for it.
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+              {notes.removed.map((line) => (
+                <li key={line} className="wrap-break-word">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {notes.hiddenText ? (
+          <p>There is text in the file that is too small to read or sits off the page.</p>
+        ) : null}
+        {notes.truncated ? <p>The file is very long, so only the first part was read.</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Scores({ roast, atsScore }: { roast: Roast; atsScore: number }) {
   const scores = [
     { label: "Overall", value: roast.overallScore, hint: "Writing and structure, blended" },
     { label: "Writing", value: roast.writingScore, hint: "How it reads to a screener" },
-    { label: "ATS", value: roast.atsScore, hint: "Structural checks, computed" },
+    { label: "ATS", value: atsScore, hint: "The checks below, computed" },
   ];
 
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       {scores.map((score) => (
         <Card key={score.label}>
-          <CardContent className="pt-6">
-            <div className={`text-4xl font-semibold tabular-nums ${scoreTone(score.value)}`}>
+          <CardContent>
+            <div
+              className={`font-display text-4xl font-bold tabular-nums ${scoreTone(score.value)}`}
+            >
               {score.value}
             </div>
             <div className="mt-1 text-sm font-medium">{score.label}</div>
@@ -194,12 +255,12 @@ function Scores({ roast }: { roast: RoastResult }) {
   );
 }
 
-function Issues({ issues }: { issues: RoastResult["issues"] }) {
+function Issues({ issues }: { issues: Roast["issues"] }) {
   if (issues.length === 0) return null;
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base">Fix these, worst first</CardTitle>
         <CardDescription>
           Rewrites quote your own words, so you can find the line being changed.
@@ -212,12 +273,8 @@ function Issues({ issues }: { issues: RoastResult["issues"] }) {
             className={`rounded-lg border p-4 ${SEVERITY_STYLES[issue.severity]}`}
           >
             <div className="mb-2 flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {issue.severity}
-              </Badge>
-              <span className="text-xs tracking-wide text-muted-foreground uppercase">
-                {issue.section}
-              </span>
+              <Badge variant="outline">{SEVERITY_LABELS[issue.severity]}</Badge>
+              <span className="text-sm text-muted-foreground">{humanize(issue.section)}</span>
             </div>
 
             <p className="font-medium">{issue.problem}</p>
@@ -226,15 +283,17 @@ function Issues({ issues }: { issues: RoastResult["issues"] }) {
             {issue.before || issue.after ? (
               <div className="mt-3 space-y-2 text-sm">
                 {issue.before ? (
-                  <div className="rounded border border-rose-500/30 bg-rose-500/5 p-2.5">
-                    <div className="mb-1 text-xs text-muted-foreground uppercase">Now</div>
-                    <div className="line-through decoration-rose-500/40">{issue.before}</div>
+                  <div className="rounded border border-destructive/30 bg-destructive/5 p-2.5">
+                    <div className="mb-1 text-xs text-muted-foreground">Now</div>
+                    <div className="text-muted-foreground line-through">{issue.before}</div>
                   </div>
                 ) : null}
                 {issue.after ? (
-                  <div className="rounded border border-emerald-500/30 bg-emerald-500/5 p-2.5">
-                    <div className="mb-1 text-xs text-muted-foreground uppercase">Instead</div>
-                    <div>{issue.after}</div>
+                  <div className="rounded border border-success/30 bg-success/5 p-2.5">
+                    <div className="mb-1 text-xs text-muted-foreground">Instead</div>
+                    <div>
+                      <span className="marker">{issue.after}</span>
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -246,10 +305,10 @@ function Issues({ issues }: { issues: RoastResult["issues"] }) {
   );
 }
 
-function Sections({ sections }: { sections: RoastResult["sections"] }) {
+function Sections({ sections }: { sections: Roast["sections"] }) {
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base">Section by section</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2.5">
@@ -263,8 +322,8 @@ function Sections({ sections }: { sections: RoastResult["sections"] }) {
               {section.grade}/10
             </span>
             <div>
-              <span className="font-medium capitalize">{section.section}</span>
-              <span className="text-muted-foreground"> — {section.comment}</span>
+              <p className="font-medium">{humanize(section.section)}</p>
+              <p className="text-muted-foreground">{section.comment}</p>
             </div>
           </div>
         ))}

@@ -310,7 +310,7 @@ async function upsertBatch(jobs: NormalizedJob[]): Promise<{ upserted: number; s
  * thing a job board is judged on.
  *
  * A posting is kept regardless of age when someone is using it: an application
- * in the tracker, a saved match, a generated cover letter. `Application.jobId`
+ * in the tracker, a saved match, a quiz. `Application.jobId`
  * is `onDelete: SetNull`, so a prune would not delete the application — but it
  * would silently empty the link to the posting it was about, which is worse
  * than keeping a stale row.
@@ -325,8 +325,6 @@ async function pruneSource(adapter: JobSourceAdapter): Promise<number> {
       OR: [{ publishedAt: { lt: cutoff } }, { publishedAt: null, ingestedAt: { lt: cutoff } }],
       applications: { none: {} },
       matches: { none: {} },
-      coverLetters: { none: {} },
-      analyses: { none: {} },
       quizAttempts: { none: {} },
     },
   });

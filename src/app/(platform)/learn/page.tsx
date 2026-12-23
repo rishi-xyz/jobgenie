@@ -1,4 +1,5 @@
 import { getLearningOverview } from "@/actions/learning";
+import { PageHeader } from "@/components/globals/page-header";
 import { IndustryDigest } from "@/components/learning/industry-digest";
 import { LearningPlanCard } from "@/components/learning/learning-plan";
 import { SkillRadar } from "@/components/learning/skill-radar";
@@ -19,21 +20,19 @@ export default async function LearnPage() {
   const { radar, plan, progress, updates, industry } = await getLearningOverview();
 
   return (
-    <div className="container mx-auto space-y-6 py-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Learn</h1>
-        <p className="text-sm text-muted-foreground">
-          Counted from the roles you are matching, not from a list of what is popular.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Learn"
+        description="The skills your matched postings ask for, and what to read to close the gaps."
+      />
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
+      <div className="grid items-start gap-6 xl:grid-cols-5">
+        <div className="space-y-6 xl:col-span-3">
           <SkillRadar radar={radar} />
           <LearningPlanCard plan={plan} progress={progress} radar={radar} />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="xl:col-span-2">
           <IndustryDigest updates={updates} industry={industry} />
         </div>
       </div>

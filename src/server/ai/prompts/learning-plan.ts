@@ -63,7 +63,7 @@ export function buildLearningPlanPrompt(input: {
     input.seniority ? `- Seniority: ${input.seniority}` : "",
     input.targetRoles.length ? `- Target roles: ${input.targetRoles.join(", ")}` : "",
     input.covered.length
-      ? `- Already covered by their resume or profile: ${input.covered.slice(0, 20).join(", ")}`
+      ? `- Already covered by their profile: ${input.covered.slice(0, 20).join(", ")}`
       : "",
     "",
     "## The gaps, in plan order (counted, not estimated)",

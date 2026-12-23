@@ -14,15 +14,7 @@ import { jobSearchParams } from "@/lib/job-search-params";
  * jobs" is one link, and the browser's Back button steps through pages the way
  * people expect rather than leaving the list and the URL disagreeing.
  */
-export function JobPagination({
-  page,
-  pages,
-  total,
-}: {
-  page: number;
-  pages: number;
-  total: number;
-}) {
+export function JobPagination({ page, pages }: { page: number; pages: number }) {
   const [pending, startTransition] = useTransition();
   const [, setFilters] = useQueryStates(jobSearchParams, {
     shallow: false,
@@ -40,9 +32,13 @@ export function JobPagination({
   }
 
   return (
-    <nav className="flex items-center justify-between gap-4" aria-label="Pagination">
+    <nav
+      className="flex items-center justify-between gap-4"
+      aria-label="Pagination"
+      data-pending={pending ? "" : undefined}
+    >
       <p className="text-sm text-muted-foreground">
-        Page {page} of {pages} · {total.toLocaleString()} postings
+        Page {page} of {pages}
       </p>
       <div className="flex gap-2">
         <Button

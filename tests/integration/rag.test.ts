@@ -9,7 +9,6 @@ import {
   backfill,
   indexDocument,
   indexJob,
-  indexResume,
   removeDocument,
   repairMissingEmbeddings,
 } from "@/server/rag/indexer";
@@ -23,7 +22,7 @@ import { fakeEmbeddingModel } from "../helpers/embeddings";
  * wrong here is SQL: a `vector(1024)` written as a string, an ANN query whose
  * operator does not match the index's opclass, a filter applied after the
  * `LIMIT` instead of inside it, or a user-scope predicate that leaks one
- * person's resume into another person's results. The embedding model is faked
+ * person's documents into another person's results. The embedding model is faked
  * (hashed bag-of-words, deterministic) so the vectors are meaningful without
  * a network call; the database is not faked at all.
  *
@@ -34,12 +33,32 @@ const USER_A = "rag-user-a";
 const USER_B = "rag-user-b";
 const JOB_RUST = "rag-job-rust";
 const JOB_DJANGO = "rag-job-django";
-const RESUME_A = "rag-resume-a";
-const RESUME_B = "rag-resume-b";
+const NOTE_A = "rag-note-a";
+const NOTE_B = "rag-note-b";
 const LEARNING = "rag-learning-1";
 const INSIGHT = "rag-insight-1";
 const UPDATE = "rag-update-1";
 const TEXT_ONLY = "rag-text-only";
+
+/**
+ * Two private documents. Nothing in the app writes one since resumes stopped
+ * being stored, but the index still supports them, and the rule that keeps one
+ * person's out of another's results is not one to leave untested.
+ */
+const PRIVATE_A = {
+  kind: "LEARNING_ITEM" as const,
+  refId: NOTE_A,
+  userId: USER_A,
+  title: "Alice's notes",
+  text: "## Experience\n\nBuilt a Rust ingestion service on Tokio handling 40k messages per second.\n\n## Skills\n\nRust, Postgres, Kubernetes.",
+};
+const PRIVATE_B = {
+  kind: "LEARNING_ITEM" as const,
+  refId: NOTE_B,
+  userId: USER_B,
+  title: "Bob's notes",
+  text: "## Experience\n\nHead pastry chef. Laminated dough, viennoiserie, Rust-coloured caramel.",
+};
 
 const model = fakeEmbeddingModel();
 
@@ -47,11 +66,10 @@ async function wipe() {
   await client.document.deleteMany({
     where: {
       refId: {
-        in: [JOB_RUST, JOB_DJANGO, RESUME_A, RESUME_B, LEARNING, INSIGHT, UPDATE, TEXT_ONLY],
+        in: [JOB_RUST, JOB_DJANGO, NOTE_A, NOTE_B, LEARNING, INSIGHT, UPDATE, TEXT_ONLY],
       },
     },
   });
-  await client.resume.deleteMany({ where: { id: { in: [RESUME_A, RESUME_B] } } });
   await client.job.deleteMany({ where: { id: { in: [JOB_RUST, JOB_DJANGO] } } });
   await client.learningItem.deleteMany({ where: { id: LEARNING } });
   await client.industryUpdate.deleteMany({ where: { id: UPDATE } });
@@ -108,27 +126,6 @@ beforeAll(async () => {
     ],
   });
 
-  await client.resume.createMany({
-    data: [
-      {
-        id: RESUME_A,
-        userId: USER_A,
-        title: "Backend resume",
-        content:
-          "# Alice\n\n## Experience\n\nBuilt a Rust ingestion service on Tokio handling 40k messages per second.\n\n## Skills\n\nRust, Postgres, Kubernetes.",
-        isPrimary: true,
-      },
-      {
-        id: RESUME_B,
-        userId: USER_B,
-        title: "Pastry resume",
-        content:
-          "# Bob\n\n## Experience\n\nHead pastry chef. Laminated dough, viennoiserie, Rust-coloured caramel.",
-        isPrimary: true,
-      },
-    ],
-  });
-
   await client.learningItem.create({
     data: {
       id: LEARNING,
@@ -170,6 +167,8 @@ beforeAll(async () => {
   });
 
   await backfill({ model, limit: 50 });
+  await indexDocument(PRIVATE_A, { model });
+  await indexDocument(PRIVATE_B, { model });
 });
 
 afterAll(async () => {
@@ -208,15 +207,15 @@ describe("indexDocument", () => {
     expect(row.dims).toBe(1024);
   });
 
-  it("scopes a resume to its owner and leaves shared corpora unowned", async () => {
-    const resume = await client.document.findUnique({
-      where: { kind_refId: { kind: "RESUME", refId: RESUME_A } },
+  it("scopes a private document to its owner and leaves shared corpora unowned", async () => {
+    const note = await client.document.findUnique({
+      where: { kind_refId: { kind: "LEARNING_ITEM", refId: NOTE_A } },
     });
     const job = await client.document.findUnique({
       where: { kind_refId: { kind: "JOB", refId: JOB_RUST } },
     });
 
-    expect(resume!.userId).toBe(USER_A);
+    expect(note!.userId).toBe(USER_A);
     expect(job!.userId).toBeNull();
   });
 
@@ -267,14 +266,14 @@ describe("indexDocument", () => {
     // An interrupted backfill leaves a chunk that FTS can find and vector
     // search cannot — a lopsided index, with no error anywhere.
     const document = await client.document.findUniqueOrThrow({
-      where: { kind_refId: { kind: "RESUME", refId: RESUME_A } },
+      where: { kind_refId: { kind: "LEARNING_ITEM", refId: NOTE_A } },
     });
     await client.$executeRaw`
       UPDATE chunk SET embedding = NULL
        WHERE "documentId" = ${document.id} AND position = 0
     `;
 
-    const result = await indexResume(RESUME_A, { model });
+    const result = await indexDocument(PRIVATE_A, { model });
     expect(result?.status).toBe("updated");
 
     const [row] = await client.$queryRaw<{ missing: bigint }[]>`
@@ -288,7 +287,7 @@ describe("indexDocument", () => {
     await client.usageLedger.deleteMany({ where: { userId: USER_A } });
     clearEmbeddingCache();
 
-    await indexResume(RESUME_A, { model, force: true });
+    await indexDocument(PRIVATE_A, { model, force: true });
     await indexJob(JOB_RUST, { model, force: true });
 
     const ledger = await client.usageLedger.findMany({ where: { userId: USER_A } });
@@ -411,22 +410,22 @@ describe("retrieve", () => {
     const results = await retrieve("rust experience", { embeddingModel: model, limit: 20 });
 
     expect(results.length).toBeGreaterThan(0);
-    expect(results.every((result) => result.kind !== "RESUME")).toBe(true);
+    expect(results.every((result) => ![NOTE_A, NOTE_B].includes(result.refId))).toBe(true);
   });
 
-  it("includes the caller's own resume", async () => {
+  it("includes the caller's own document", async () => {
     const results = await retrieve("rust ingestion service tokio", {
       embeddingModel: model,
       filters: { userId: USER_A },
       limit: 20,
     });
 
-    expect(results.some((result) => result.refId === RESUME_A)).toBe(true);
+    expect(results.some((result) => result.refId === NOTE_A)).toBe(true);
   });
 
-  it("never returns another user's resume", async () => {
+  it("never returns another user's document", async () => {
     // The one result in this suite that is a security property rather than a
-    // quality one. "Rust-coloured caramel" is in B's resume precisely so that
+    // quality one. "Rust-coloured caramel" is in B's document precisely so that
     // a leak would rank, not hide.
     const results = await retrieve("rust caramel pastry chef", {
       embeddingModel: model,
@@ -434,10 +433,7 @@ describe("retrieve", () => {
       limit: 20,
     });
 
-    expect(results.some((result) => result.refId === RESUME_B)).toBe(false);
-    expect(results.every((result) => result.kind !== "RESUME" || result.refId === RESUME_A)).toBe(
-      true,
-    );
+    expect(results.some((result) => result.refId === NOTE_B)).toBe(false);
   });
 
   it("restricts to the requested corpora", async () => {
@@ -555,11 +551,11 @@ describe("retrieve", () => {
     // A rare token the embedding blurs away but FTS matches exactly.
     const results = await retrieve("viennoiserie", {
       embeddingModel: model,
-      filters: { userId: USER_B, kinds: ["RESUME"] },
+      filters: { userId: USER_B, kinds: ["LEARNING_ITEM"] },
       limit: 5,
     });
 
-    expect(results.some((result) => result.refId === RESUME_B)).toBe(true);
+    expect(results.some((result) => result.refId === NOTE_B)).toBe(true);
   });
 });
 
@@ -654,10 +650,10 @@ describe("retrieve, when the query embedding fails", () => {
   it("falls back to full text instead of failing the request", async () => {
     const results = await retrieve("viennoiserie", {
       embeddingModel: failing,
-      filters: { userId: USER_B, kinds: ["RESUME"] },
+      filters: { userId: USER_B, kinds: ["LEARNING_ITEM"] },
     });
 
-    expect(results.some((result) => result.refId === RESUME_B)).toBe(true);
+    expect(results.some((result) => result.refId === NOTE_B)).toBe(true);
     expect(results.every((result) => result.vectorRank === null)).toBe(true);
   });
 

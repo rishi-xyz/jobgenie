@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { client } from "@/lib/prisma";
 import type { MatchReason } from "@/server/jobs/match";
@@ -6,30 +6,39 @@ import {
   computeAllMatches,
   computeMatchesForUser,
   jobSimilarities,
-  resumeVector,
+  profileVector,
 } from "@/server/jobs/compute";
 import { clearEmbeddingCache } from "@/server/rag/embed";
-import { indexJob, indexResume } from "@/server/rag/indexer";
+import { indexJob } from "@/server/rag/indexer";
 import { fakeEmbeddingModel } from "../helpers/embeddings";
 
 /**
  * Match computation, against real Postgres with pgvector.
  *
  * The scoring itself is unit-tested; what needs a database is the part that
- * cannot be faked: `AVG(vector)` over a resume's chunks, the per-posting
- * nearest-chunk distance, and the batched write that has to be idempotent
+ * cannot be faked: the per-posting nearest-chunk distance and the batched write that has to be idempotent
  * because the scheduler is at-least-once.
  *
  * The embedding model is faked (deterministic hashed bag-of-words), so a
- * frontend resume genuinely lands nearer a frontend posting than a nursing one
+ * frontend profile genuinely lands nearer a frontend posting than a nursing one
  * without a network call.
  *
  * Requires the Docker Postgres:  bun run db:test:up
  */
 
+/** Whether there is an embedding model, which a deployment may not have. */
+const embeddings = vi.hoisted(() => ({ available: true }));
+vi.mock("@/server/ai/providers", async (original) => {
+  const { fakeEmbeddingModel } = await import("../helpers/embeddings");
+  const fake = fakeEmbeddingModel();
+  return {
+    ...(await original<typeof import("@/server/ai/providers")>()),
+    resolveEmbeddingModel: () => (embeddings.available ? fake : null),
+  };
+});
+
 const USER = "match-user";
 const OTHER = "match-user-other";
-const RESUME = "match-resume";
 const JOB_FRONTEND = "match-job-frontend";
 const JOB_NURSE = "match-job-nurse";
 const JOB_UNINDEXED = "match-job-unindexed";
@@ -37,10 +46,16 @@ const JOB_UNINDEXED = "match-job-unindexed";
 const JOB_IDS = [JOB_FRONTEND, JOB_NURSE, JOB_UNINDEXED];
 const model = fakeEmbeddingModel();
 
+const PROFILE = {
+  headline: "Senior frontend engineer",
+  bio: "I build React and TypeScript interfaces, design systems and Postgres-backed APIs.",
+  skills: ["TypeScript", "React", "Postgres"],
+  targetRoles: ["Frontend Engineer"],
+};
+
 async function wipe() {
   await client.jobMatch.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
-  await client.document.deleteMany({ where: { refId: { in: [...JOB_IDS, RESUME] } } });
-  await client.resume.deleteMany({ where: { id: RESUME } });
+  await client.document.deleteMany({ where: { refId: { in: JOB_IDS } } });
   await client.job.deleteMany({ where: { id: { in: JOB_IDS } } });
   await client.profile.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
   await client.usageLedger.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
@@ -62,8 +77,10 @@ beforeAll(async () => {
   await client.profile.create({
     data: {
       userId: USER,
-      skills: ["TypeScript", "React", "Postgres"],
-      targetRoles: ["Frontend Engineer"],
+      headline: PROFILE.headline,
+      bio: PROFILE.bio,
+      skills: PROFILE.skills,
+      targetRoles: PROFILE.targetRoles,
       seniority: "SENIOR",
       yearsExperience: 7,
       location: "Berlin, Germany",
@@ -73,23 +90,6 @@ beforeAll(async () => {
       industry: "tech",
       subIndustry: "software-development",
       onboardedAt: new Date(),
-    },
-  });
-
-  await client.resume.create({
-    data: {
-      id: RESUME,
-      userId: USER,
-      title: "Frontend resume",
-      isPrimary: true,
-      content: [
-        "# Jane Developer",
-        "## Experience",
-        "Senior frontend engineer building React and TypeScript interfaces.",
-        "Shipped a design system, server components and a Postgres-backed API.",
-        "## Skills",
-        "TypeScript, React, Postgres, accessibility, testing.",
-      ].join("\n\n"),
     },
   });
 
@@ -154,7 +154,6 @@ beforeAll(async () => {
     ],
   });
 
-  await indexResume(RESUME, { model });
   await indexJob(JOB_FRONTEND, { model });
   await indexJob(JOB_NURSE, { model });
   // JOB_UNINDEXED stays unindexed on purpose: on the free embedding tier that
@@ -162,32 +161,35 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  embeddings.available = true;
   await client.jobMatch.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
 });
 
 afterAll(wipe);
 
-describe("resumeVector", () => {
-  it("averages the resume's chunk embeddings into one unit vector", async () => {
-    const vector = await resumeVector(USER);
+describe("profileVector", () => {
+  it("turns what the profile says into one unit vector", async () => {
+    const vector = await profileVector(PROFILE);
 
-    expect(vector).not.toBeNull();
     expect(vector).toHaveLength(1_024);
-
-    // Normalised, so cosine distance is comparable across users.
     const norm = Math.sqrt(vector!.reduce((sum, value) => sum + value * value, 0));
     expect(norm).toBeCloseTo(1, 6);
   });
 
-  it("is null for a user with no indexed resume", async () => {
+  it("is null when there is nothing written, or no model to read it", async () => {
     // Which is why scoring has to work without it.
-    expect(await resumeVector(OTHER)).toBeNull();
+    const empty = { headline: null, bio: null, skills: [], targetRoles: [] };
+    expect(await profileVector(empty)).toBeNull();
+
+    embeddings.available = false;
+    clearEmbeddingCache();
+    expect(await profileVector(PROFILE)).toBeNull();
   });
 });
 
 describe("jobSimilarities", () => {
-  it("puts the frontend posting nearer the frontend resume than the nursing one", async () => {
-    const vector = (await resumeVector(USER))!;
+  it("puts the frontend posting nearer the frontend profile than the nursing one", async () => {
+    const vector = (await profileVector(PROFILE))!;
     const similarities = await jobSimilarities(vector, [JOB_FRONTEND, JOB_NURSE]);
 
     expect(similarities.get(JOB_FRONTEND)!).toBeGreaterThan(similarities.get(JOB_NURSE)!);
@@ -198,7 +200,7 @@ describe("jobSimilarities", () => {
   });
 
   it("omits a posting that has no embedding, rather than scoring it zero", async () => {
-    const vector = (await resumeVector(USER))!;
+    const vector = (await profileVector(PROFILE))!;
     const similarities = await jobSimilarities(vector, JOB_IDS);
 
     expect(similarities.has(JOB_UNINDEXED)).toBe(false);
@@ -213,7 +215,7 @@ describe("computeMatchesForUser", () => {
   it("writes a match per recent posting, with reasons and gaps", async () => {
     const summary = await computeMatchesForUser(USER);
 
-    expect(summary).toMatchObject({ userId: USER, usedResumeVector: true });
+    expect(summary).toMatchObject({ userId: USER, usedProfileVector: true });
     expect(summary.scored).toBeGreaterThanOrEqual(3);
 
     const matches = await client.jobMatch.findMany({
@@ -273,7 +275,8 @@ describe("computeMatchesForUser", () => {
     expect(again.computedAt.getTime()).toBeGreaterThanOrEqual(first.computedAt.getTime());
   });
 
-  it("scores from the profile alone when there is no resume", async () => {
+  it("scores on the other parts when there is no embedding model", async () => {
+    embeddings.available = false;
     await client.profile.create({
       data: {
         userId: OTHER,
@@ -288,14 +291,14 @@ describe("computeMatchesForUser", () => {
     });
 
     const summary = await computeMatchesForUser(OTHER);
-    expect(summary.usedResumeVector).toBe(false);
+    expect(summary.usedProfileVector).toBe(false);
     expect(summary.written).toBeGreaterThan(0);
 
     const best = await client.jobMatch.findFirstOrThrow({
       where: { userId: OTHER, jobId: { in: JOB_IDS } },
       orderBy: { score: "desc" },
     });
-    // The profile alone is enough to prefer the nursing job.
+    // Those alone are enough to prefer the nursing job.
     expect(best.jobId).toBe(JOB_NURSE);
 
     await client.jobMatch.deleteMany({ where: { userId: OTHER } });

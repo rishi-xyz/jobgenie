@@ -1,56 +1,88 @@
-import { plans } from "@/lib/plans";
-import { CheckCircle2 } from "lucide-react";
-import { Button } from "../ui/button";
+import Link from "next/link";
 
-export const MarketingPricing = () => {
+import { LampShape } from "@/components/marketing/lamp";
+import { Button } from "@/components/ui/button";
+
+/**
+ * What it costs, which is nothing here: there are no plans and no billing in
+ * this app. Two ways to pay for the AI, and the limits of each.
+ */
+export function MarketingPricing() {
   return (
-    <section id="pricing" className="bg-muted/30 py-20 md:py-32">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-16 max-w-3xl text-center">
-          <h2 className="mb-4 text-3xl font-bold md:text-4xl">Simple, Transparent Pricing</h2>
-          <p className="text-xl text-muted-foreground">
-            Choose the plan that&apos;s right for your career goals.
+    <section id="cost" className="bg-card">
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
+        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
+          <h2 className="font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.025em] sm:text-5xl md:text-6xl">
+            Free, up to a daily allowance
+          </h2>
+          <p className="max-w-[34rem] text-lg leading-relaxed text-muted-foreground">
+            There are no plans and nothing to pay here. Browsing, match scores, the tracker and the
+            resume checks never use the allowance. The resume verdict, quizzes and interviews do.
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3">
-          {plans.map((plan, index) => (
-            <div
-              key={plan.name}
-              className={`relative rounded-xl border bg-card p-8 shadow-sm ${
-                plan.popular ? "border-2 border-primary shadow-md" : "border-border"
-              } transition-all duration-300 duration-700 animate-in fade-in hover:shadow-lg`}
-              style={{ animationDelay: `${index * 100}ms` }}
+        <div className="mt-12 grid gap-5 md:mt-16 lg:grid-cols-2">
+          <div className="flex flex-col gap-8 rounded-[2rem] bg-field p-6 text-field-foreground sm:flex-row sm:items-center sm:p-10">
+            <svg
+              viewBox="-4 0 308 196"
+              className="w-40 shrink-0 self-start sm:w-44 sm:self-center"
+              aria-hidden="true"
             >
-              {plan.popular && (
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 transform rounded-full bg-gradient-to-r from-brand to-brand-2 px-4 py-1 text-sm font-medium text-primary-foreground">
-                  Most Popular
-                </div>
-              )}
-              <h3 className="mb-2 text-2xl font-bold">{plan.name}</h3>
-              <p className="mb-6 text-muted-foreground">{plan.description}</p>
-              <div className="mb-6">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                <span className="text-muted-foreground"> {plan.period}</span>
-              </div>
-              <ul className="mb-8 space-y-3">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start">
-                    <CheckCircle2 className="mt-0.5 mr-2 h-5 w-5 shrink-0 text-primary" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button
-                className={`w-full cursor-pointer ${plan.popular ? "" : "bg-card text-card-foreground hover:bg-card/80"}`}
-                variant={plan.popular ? "default" : "outline"}
-              >
-                {plan.cta}
+              <LampShape />
+            </svg>
+            <div>
+              <h3 className="font-display text-3xl font-bold tracking-tight">
+                The shared allowance
+              </h3>
+              <p className="mt-3 leading-relaxed text-field-foreground/85">
+                Every account gets a number of AI tokens a day. The gauge at the top of the app
+                shows what is used, and it starts again at 00:00 UTC.
+              </p>
+              <Button asChild size="lg" className="mt-6">
+                <Link href="/sign-in?mode=sign-up">Create a free account</Link>
               </Button>
             </div>
-          ))}
+          </div>
+          <div className="flex flex-col gap-8 rounded-[2rem] bg-tint-blush p-6 sm:flex-row sm:items-center sm:p-10">
+            <KeyPicture />
+            <div>
+              <h3 className="font-display text-3xl font-bold tracking-tight">Your own API key</h3>
+              <p className="mt-3 leading-relaxed text-foreground/85">
+                Add one from OpenRouter or OpenAI and the daily limit no longer applies to writing.
+                You pay that provider directly. The key is encrypted before it is stored and never
+                shown again. Spoken audio still uses the shared allowance.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
-};
+}
+
+function KeyPicture() {
+  return (
+    <svg
+      viewBox="0 0 200 200"
+      className="w-36 shrink-0 self-start sm:w-40 sm:self-center"
+      aria-hidden="true"
+    >
+      <g transform="rotate(-38 100 100)">
+        <path
+          d="M96 88h96a7 7 0 0 1 7 7v31a6 6 0 0 1-6 6h-10a6 6 0 0 1-6-6v-10h-10v7a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6v-7H96z"
+          fill="var(--raspberry)"
+        />
+        <path d="M96 88h100v8H96z" fill="var(--blush)" />
+        <circle cx="58" cy="102" r="50" fill="var(--raspberry)" />
+        <path
+          d="M22 86a39 39 0 0 1 30-23"
+          fill="none"
+          stroke="var(--blush)"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <circle cx="50" cy="102" r="17" fill="var(--tint-blush)" />
+      </g>
+    </svg>
+  );
+}

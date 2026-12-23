@@ -38,7 +38,7 @@ export function IndustryDigest({
 }) {
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base">What changed</CardTitle>
         <CardDescription>
           {updates.length > 0
@@ -71,7 +71,7 @@ export function IndustryDigest({
                     day: "numeric",
                     month: "short",
                   })}{" "}
-                  · {update.source}
+                  on {update.source}
                 </span>
               </div>
 

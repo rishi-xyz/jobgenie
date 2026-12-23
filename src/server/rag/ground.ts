@@ -9,20 +9,17 @@ const logger = log("rag:ground");
 /**
  * Turns retrieval into prompt context and citations.
  *
- * This is the step that makes the difference the whole phase is for. The cover
- * letter prompt previously received four profile fields — industry, years,
- * skills, bio — and was asked to write about a specific job. Everything
- * concrete in the result was therefore invented: the model had no access to
- * what the candidate had actually done. Now it reads the passages from their
- * own resume that the posting is closest to.
+ * This is the step that makes the difference the whole phase is for. Asked
+ * about a specific job with only its title to go on, a model invents
+ * everything concrete. Here it reads the posting's own passages, and what the
+ * field is currently reporting.
  *
  * Three things have to be got right here, and all three are about restraint:
  *
  *  - **A token budget.** Context is not free: it is charged against the daily
  *    allowance on every call, and a model given 6,000 tokens of excerpts
- *    writes a worse letter than one given the best 1,500.
- *  - **Diversity.** Five chunks from one resume section say one thing five
- *    times. A cap per document forces the budget to spread.
+ *    writes a worse answer than one given the best 1,500.
+ *  - **Diversity.** Five chunks from one section say one thing five times. A cap per document forces the budget to spread.
  *  - **Honest attribution.** Every excerpt is labelled, and the label is what
  *    the UI renders as a source chip. A marker the model invents links
  *    nowhere, so it is removed rather than rendered as a dead chip.
@@ -108,13 +105,9 @@ export function citationHref(
   const url = typeof chunk.meta?.url === "string" ? chunk.meta.url : null;
 
   switch (chunk.kind) {
-    case "RESUME":
-      return "/resume";
     case "JOB":
-      // The posting itself, not its page in the app, although /jobs/{id} now
-      // exists. This href also goes into the cover letter's own text (see
-      // linkCitations), and a letter is written to leave the app: a relative
-      // link would be dead in the copy an employer reads.
+      // The posting itself, not its page in the app, so the link still works
+      // in text that has been copied out of here.
       return url;
     case "INDUSTRY_INSIGHT":
       return "/dashboard";
@@ -147,31 +140,6 @@ export function formatExcerpts(chunks: RetrievedChunk[], citations: Citation[]):
   return chunks.map((chunk, index) => `[${citations[index].marker}] ${chunk.title}\n${chunk.text}`);
 }
 
-/**
- * Rewrites the markers a model used into markdown links, and deletes the ones
- * it made up.
- *
- * Models cite sources that were never supplied. Rendering `[S7]` as a chip
- * when only three sources exist would be a fabricated citation presented as a
- * real one — worse than no citation at all — so an unknown marker is removed
- * from the text entirely.
- */
-export function linkCitations(markdown: string, citations: Citation[]): string {
-  const byMarker = new Map(citations.map((citation) => [citation.marker, citation]));
-
-  return (
-    markdown
-      .replace(/\[(S\d+)\]/g, (match, marker: string) => {
-        const citation = byMarker.get(marker);
-        if (!citation) return "";
-        return citation.href ? `[${marker}](${citation.href})` : match;
-      })
-      // Tidy the space left where an invented marker was removed.
-      .replace(/[ \t]{2,}/g, " ")
-      .replace(/[ \t]+([.,;:!?])/g, "$1")
-  );
-}
-
 /** Retrieve, budget, label. The general entry point. */
 export async function ground(query: string, options: GroundOptions = {}): Promise<Grounding> {
   try {
@@ -191,8 +159,8 @@ export async function ground(query: string, options: GroundOptions = {}): Promis
     /**
      * Grounding is an enhancement, not a precondition. With no embedding
      * provider configured — the state of a fresh clone — retrieval cannot run,
-     * and refusing to write a cover letter at all would be a worse answer than
-     * writing the ungrounded one the product shipped with.
+     * and refusing to ask any question at all would be a worse answer than
+     * asking an ungrounded one.
      */
     logger.warn(
       { err: error instanceof Error ? error.message : "unknown" },
@@ -209,8 +177,8 @@ const MAX_QUERY_CHARS = 2_000;
  * Combines groundings from several retrievals into one, re-labelled S1..Sn.
  *
  * Needed because a kind-specific restriction cannot be expressed as one query:
- * `refIds` applies to every row, so asking for "this job's chunks and this
- * user's resume" in a single call would filter the resume out by its own id.
+ * `refIds` applies to every row, so asking for "this job's chunks and the
+ * industry's news" in a single call would filter the news out by its own id.
  * Two narrow queries are the honest shape, and the second embedding of the
  * same text is a cache hit, not a second provider call.
  */
@@ -235,49 +203,6 @@ export function mergeGroundings(...groundings: Grounding[]): Grounding {
     chunks,
     tokens: chunks.reduce((total, chunk) => total + chunk.tokenCount, 0),
   };
-}
-
-/**
- * Context for a cover letter: the candidate's own resume passages closest to
- * the posting, plus the posting's own requirement passages when it is a job we
- * have indexed.
- *
- * The resume is the larger half of the budget on purpose. The job description
- * is already in the prompt in full; what the old prompt lacked, and therefore
- * invented, was evidence of what the candidate had done.
- */
-export async function groundCoverLetter(input: {
-  userId: string;
-  jobTitle: string;
-  companyName: string;
-  jobDescription: string;
-  /** Set when generating from a saved posting rather than pasted text. */
-  jobId?: string | null;
-  options?: GroundOptions;
-}): Promise<Grounding> {
-  const query = `${input.jobTitle} at ${input.companyName}\n${input.jobDescription}`.slice(
-    0,
-    MAX_QUERY_CHARS,
-  );
-
-  const resume = await ground(query, {
-    ...input.options,
-    filters: { kinds: ["RESUME"], userId: input.userId, ...input.options?.filters },
-    limit: input.options?.limit ?? 6,
-    tokenBudget: 1_100,
-  });
-
-  if (!input.jobId) return resume;
-
-  const job = await ground(query, {
-    ...input.options,
-    filters: { kinds: ["JOB"], refIds: [input.jobId] },
-    limit: 3,
-    tokenBudget: 500,
-    maxPerDocument: 3,
-  });
-
-  return mergeGroundings(resume, job);
 }
 
 /**

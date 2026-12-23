@@ -1,63 +1,89 @@
 "use client";
 
+import { format } from "date-fns";
+import { useMemo } from "react";
 import {
-  LineChart,
+  CartesianGrid,
   Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from "recharts";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useMemo } from "react";
-import { format } from "date-fns";
 import type { QuizAttemptWithAnswers } from "@/types/interview";
+
+const TICK = { fill: "var(--muted-foreground)", fontSize: 12 };
 
 export default function PerformanceChart({
   assessments,
 }: {
   assessments: QuizAttemptWithAnswers[];
 }) {
-  // Purely derived from props, so it belongs in useMemo rather than
-  // useState + useEffect: the effect version rendered once with [] and then
-  // again with the data, and React Compiler flags the cascading render.
+  // Oldest first, so time runs left to right: getQuizAttempts() is newest
+  // first. The attempt number is the x value because two quizzes can share a
+  // day, and a date axis would merge their labels.
   const chartData = useMemo(
     () =>
-      (assessments ?? []).map((assessment) => ({
-        date: format(new Date(assessment.createdAt), "MMM dd"),
-        score: assessment.score,
+      [...assessments].reverse().map((assessment, index) => ({
+        attempt: index + 1,
+        date: format(new Date(assessment.createdAt), "d MMM"),
+        score: Math.round(assessment.score),
       })),
     [assessments],
   );
 
+  // One point is not a trend.
+  if (chartData.length < 2) return null;
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="gradient-title text-3xl md:text-4xl">Performance Trend</CardTitle>
-        <CardDescription>Your quiz scores over time</CardDescription>
+        <CardTitle>Quiz scores over time</CardTitle>
+        <CardDescription>Percent correct in each quiz, oldest first.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="h-[300px]">
+        <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" />
-              <YAxis domain={[0, 100]} />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload?.length) {
-                    return (
-                      <div className="rounded-lg border bg-background p-2 shadow-md">
-                        <p className="text-sm font-medium">Score: {payload[0].value}%</p>
-                        <p className="text-xs text-muted-foreground">{payload[0].payload.date}</p>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
+            <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis
+                dataKey="attempt"
+                tickFormatter={(attempt: number) => chartData[attempt - 1]?.date ?? ""}
+                tick={TICK}
+                tickLine={false}
+                axisLine={{ stroke: "var(--border)" }}
+                minTickGap={24}
               />
-              <Line type="monotone" dataKey="score" stroke="hsl(var(--primary))" strokeWidth={2} />
+              <YAxis
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                tick={TICK}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip
+                cursor={{ stroke: "var(--input)" }}
+                content={({ active, payload }) =>
+                  active && payload?.length ? (
+                    <div className="rounded-lg border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md">
+                      <p className="font-medium">{payload[0].value}% correct</p>
+                      <p className="text-xs text-muted-foreground">{payload[0].payload.date}</p>
+                    </div>
+                  ) : null
+                }
+              />
+              <Line
+                type="linear"
+                dataKey="score"
+                stroke="var(--primary)"
+                strokeWidth={2}
+                dot={{ r: 4, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
+                activeDot={{ r: 6, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>

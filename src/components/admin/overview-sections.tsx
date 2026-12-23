@@ -2,6 +2,7 @@ import { formatDistanceStrict } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { humanize } from "@/lib/utils";
 import type { AdminOverview } from "@/server/admin/overview";
 
 /**
@@ -28,14 +29,14 @@ function StatusBadge({ status }: { status: string }) {
       : status === "FAILED" || status === "down" || status === "NEVER"
         ? "destructive"
         : "outline";
-  return <Badge variant={variant}>{status}</Badge>;
+  return <Badge variant={variant}>{humanize(status)}</Badge>;
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+    <div className="rounded-xl border bg-card p-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -74,8 +75,8 @@ export function SummarySection({ overview }: { overview: AdminOverview }) {
           hint={`of ${index.chunks.toLocaleString()}; filled by embeddings:repair`}
         />
         <Stat
-          label="Users · jobs"
-          value={`${totals.users.toLocaleString()} · ${totals.jobs.toLocaleString()}`}
+          label="Users and jobs"
+          value={`${totals.users.toLocaleString()} / ${totals.jobs.toLocaleString()}`}
         />
       </div>
     </section>
@@ -103,7 +104,7 @@ export function IngestionSection({
                 {runs[0] ? <StatusBadge status={runs[0].status} /> : <StatusBadge status="NEVER" />}
               </CardTitle>
               <CardDescription>
-                {runs[0] ? `Last run ${ago(runs[0].startedAt, now)}` : "No run on record"} · at most
+                {runs[0] ? `Last run ${ago(runs[0].startedAt, now)}` : "No run on record"}, at most
                 every {hours(minIntervalMs)}
               </CardDescription>
             </CardHeader>
@@ -115,7 +116,7 @@ export function IngestionSection({
                 </p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-md text-sm">
                     <caption className="sr-only">Recent {source} runs, newest first</caption>
                     <thead className="text-left text-xs text-muted-foreground">
                       <tr>
@@ -185,7 +186,7 @@ export function AiSection({ ai, now }: { ai: AdminOverview["ai"]; now: Date }) {
           {ai.byFeature.length === 0 ? (
             <p className="text-sm text-muted-foreground">No AI requests in the last 24 hours.</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full min-w-xl text-sm">
               <caption className="sr-only">AI requests by feature</caption>
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
@@ -252,8 +253,8 @@ export function AiSection({ ai, now }: { ai: AdminOverview["ai"]; now: Date }) {
                   </time>
                   <span className="font-medium">{row.feature}</span>
                   <span className="text-muted-foreground">
-                    {row.provider} · {row.model}
-                    {row.byok ? " · BYOK" : ""}
+                    {row.provider}, {row.model}
+                    {row.byok ? ", own key" : ""}
                   </span>
                   <Badge variant={row.blocked ? "outline" : "destructive"}>
                     {row.blocked

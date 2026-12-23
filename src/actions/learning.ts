@@ -25,7 +25,7 @@ const logger = log("learning:actions");
 const EMPTY_MESSAGES: Record<EmptyReason, string> = {
   "no-matches": "Match some jobs first — a plan built on no postings would be a guess.",
   covered:
-    "Nothing to learn from your matches right now: your resume already covers what they ask for.",
+    "Nothing to learn from your matches right now: your profile already covers what they ask for.",
   "thin-demand":
     "Your matched postings do not agree on anything you are missing yet. Save more jobs and this sharpens up.",
   "no-resources":

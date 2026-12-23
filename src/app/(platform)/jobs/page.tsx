@@ -1,19 +1,21 @@
+import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import type { SearchParams } from "nuqs/server";
 
+import { EmptyState } from "@/components/globals/empty-state";
+import { PageHeader } from "@/components/globals/page-header";
 import { JobCard } from "@/components/jobs/job-card";
 import { JobFilters } from "@/components/jobs/job-filters";
 import { JobPagination } from "@/components/jobs/job-pagination";
 import { RefreshMatchesButton } from "@/components/jobs/refresh-matches-button";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmploymentType } from "@/generated/prisma/enums";
 import { hasActiveFilters, loadJobSearchParams } from "@/lib/job-search-params";
 import { requireOnboardedUser } from "@/server/auth/require-user";
 import { listJobs, popularTags } from "@/server/jobs/query";
 
 export const metadata: Metadata = {
-  title: "Jobs · JobGenie",
-  description: "Postings from four job boards, scored against your profile and resume.",
+  title: "Jobs | JobGenie",
+  description: "Postings from four job boards, scored against your profile.",
 };
 
 /**
@@ -51,66 +53,70 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
 
   const unscored = page.jobs.length > 0 && page.jobs.every((job) => job.score === null);
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
-        <div>
-          <h1 className="gradient-title text-4xl font-bold md:text-5xl">Jobs</h1>
-          <p className="text-sm text-muted-foreground">
-            Postings from four boards, scored against your profile and resume.
-          </p>
-        </div>
-        <RefreshMatchesButton />
-      </div>
+  const filtered = hasActiveFilters(params);
 
-      <JobFilters
-        sources={page.bySource}
-        employmentTypes={Object.values(EmploymentType)}
-        tags={tags}
+  return (
+    <div className="group/jobs space-y-6">
+      <PageHeader
+        title="Jobs"
+        description="Postings from four boards, scored against your profile."
+        actions={<RefreshMatchesButton />}
       />
 
-      {unscored ? (
-        <Card className="border-dashed">
-          <CardContent className="p-4 text-sm text-muted-foreground">
-            These postings have not been scored for you yet. Matching runs every few hours — or use{" "}
-            <strong>Refresh matches</strong> to do it now.
-          </CardContent>
-        </Card>
-      ) : null}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-8">
+        <section aria-label="Filters" className="xl:sticky xl:top-20 xl:order-2">
+          <JobFilters
+            sources={page.bySource}
+            employmentTypes={Object.values(EmploymentType)}
+            tags={tags}
+          />
+        </section>
 
-      {page.jobs.length === 0 ? (
-        <EmptyState filtered={hasActiveFilters(params)} />
-      ) : (
-        <div className="space-y-3">
-          {page.jobs.map((job) => (
-            <JobCard key={job.id} job={job} />
-          ))}
-        </div>
-      )}
+        {/* Filtering is a round trip to Postgres. Dimming the list says the
+            click landed while the old results are still on screen. */}
+        <section
+          aria-label="Postings"
+          className="min-w-0 space-y-4 transition-opacity group-has-[[data-pending]]/jobs:opacity-50"
+        >
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {page.total.toLocaleString("en")} {page.total === 1 ? "posting" : "postings"}
+            {filtered ? " match your filters" : ""}
+          </p>
 
-      <JobPagination page={page.page} pages={page.pages} total={page.total} />
+          {unscored ? (
+            <p className="rounded-lg bg-accent px-4 py-3 text-sm text-accent-foreground">
+              These postings have not been scored for you yet. Matching runs every few hours, or use{" "}
+              <strong>Refresh matches</strong> to do it now.
+            </p>
+          ) : null}
+
+          {page.jobs.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title={filtered ? "No postings match those filters" : "No postings yet"}
+              description={
+                filtered
+                  ? "Try clearing a filter, or widening the date range."
+                  : /**
+                     * The honest empty state. An un-ingested database is the
+                     * normal state of a fresh install, and "no jobs found" with
+                     * no explanation sends people looking for a bug in the
+                     * filters.
+                     */
+                    "Nothing has been ingested yet. Run bun run cron jobs:ingest, or wait for the schedule."
+              }
+            />
+          ) : (
+            <div className="space-y-3">
+              {page.jobs.map((job) => (
+                <JobCard key={job.id} job={job} />
+              ))}
+            </div>
+          )}
+
+          <JobPagination page={page.page} pages={page.pages} />
+        </section>
+      </div>
     </div>
-  );
-}
-
-function EmptyState({ filtered }: { filtered: boolean }) {
-  return (
-    <Card className="border-dashed">
-      <CardContent className="space-y-2 p-8 text-center">
-        <p className="font-medium">
-          {filtered ? "No postings match those filters" : "No postings yet"}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {filtered
-            ? "Try clearing a filter, or widening the date range."
-            : /**
-               * The honest empty state. An un-ingested database is the normal
-               * state of a fresh install, and "no jobs found" with no
-               * explanation sends people looking for a bug in the filters.
-               */
-              "Nothing has been ingested yet. Run bun run cron jobs:ingest, or wait for the schedule."}
-        </p>
-      </CardContent>
-    </Card>
   );
 }

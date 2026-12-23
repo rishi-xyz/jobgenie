@@ -22,10 +22,6 @@ process.env.DATABASE_URL ??=
   "postgresql://jobgenie:jobgenie@localhost:5435/jobgenie_test?schema=public";
 process.env.BETTER_AUTH_SECRET ??= "test-secret-at-least-32-characters-long!";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
-process.env.GOOGLE_CLIENT_ID ??= "test-google-client-id";
-process.env.GOOGLE_CLIENT_SECRET ??= "test-google-client-secret";
-process.env.GITHUB_CLIENT_ID ??= "test-github-client-id";
-process.env.GITHUB_CLIENT_SECRET ??= "test-github-client-secret";
 /** 32 bytes, base64. A fixed test key so ciphertext is reproducible. */
 process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
 /** The scheduler's bearer token. Long enough to satisfy env.ts's min(16). */

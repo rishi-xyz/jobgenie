@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { updateProfileSettings } from "@/actions/user";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { describeField, FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -28,6 +29,7 @@ import {
   type ProfileSettingsInput,
   type ProfileSettingsOutput,
 } from "@/lib/schema";
+import { humanize } from "@/lib/utils";
 
 type IndustryProps = {
   id: string;
@@ -50,12 +52,6 @@ export type ProfileDefaults = {
   salaryExpectation: string;
   salaryCurrency: string;
 };
-
-/** "SYSTEM_DESIGN" -> "System design". */
-function humanize(value: string) {
-  const lower = value.toLowerCase().replace(/_/g, " ");
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
-}
 
 /** The Select components need a non-empty value, so "" is modelled explicitly. */
 const UNSET = "__unset__";
@@ -120,9 +116,7 @@ export function ProfileForm({
       <Card>
         <CardHeader>
           <CardTitle>Field</CardTitle>
-          <CardDescription>
-            Drives your industry insights, job matches and generated documents.
-          </CardDescription>
+          <CardDescription>Decides which insights and industry news you see.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
@@ -130,14 +124,14 @@ export function ProfileForm({
             <Select
               value={watchedIndustry || undefined}
               onValueChange={(value) => {
-                setValue("industry", value, { shouldDirty: true });
+                setValue("industry", value, { shouldDirty: true, shouldValidate: true });
                 setSelectedIndustry(industries.find((i) => i.id === value) ?? null);
                 // The specialisations belong to the industry, so the old one
                 // is never valid for the new one.
                 setValue("subIndustry", "", { shouldDirty: true });
               }}
             >
-              <SelectTrigger id="industry">
+              <SelectTrigger id="industry" {...describeField("industry", errors.industry)}>
                 <SelectValue placeholder="Select an industry" />
               </SelectTrigger>
               <SelectContent>
@@ -148,9 +142,7 @@ export function ProfileForm({
                 ))}
               </SelectContent>
             </Select>
-            {errors.industry ? (
-              <p className="text-sm text-destructive">{errors.industry.message}</p>
-            ) : null}
+            <FieldError id="industry-error" message={errors.industry?.message} />
           </div>
 
           <div className="space-y-2">
@@ -158,9 +150,11 @@ export function ProfileForm({
             <Select
               value={watchedSubIndustry || undefined}
               disabled={!selectedIndustry}
-              onValueChange={(value) => setValue("subIndustry", value, { shouldDirty: true })}
+              onValueChange={(value) =>
+                setValue("subIndustry", value, { shouldDirty: true, shouldValidate: true })
+              }
             >
-              <SelectTrigger id="subIndustry">
+              <SelectTrigger id="subIndustry" {...describeField("subIndustry", errors.subIndustry)}>
                 <SelectValue
                   placeholder={
                     selectedIndustry ? "Select your specialization" : "Pick an industry first"
@@ -175,9 +169,7 @@ export function ProfileForm({
                 ))}
               </SelectContent>
             </Select>
-            {errors.subIndustry ? (
-              <p className="text-sm text-destructive">{errors.subIndustry.message}</p>
-            ) : null}
+            <FieldError id="subIndustry-error" message={errors.subIndustry?.message} />
           </div>
         </CardContent>
       </Card>
@@ -185,9 +177,7 @@ export function ProfileForm({
       <Card>
         <CardHeader>
           <CardTitle>About you</CardTitle>
-          <CardDescription>
-            Grounds cover letters and resume feedback in facts rather than guesses.
-          </CardDescription>
+          <CardDescription>Helps match you to postings.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
@@ -195,20 +185,24 @@ export function ProfileForm({
             <Input
               id="headline"
               placeholder="Senior backend engineer, payments and platform"
+              {...describeField("headline", errors.headline)}
               {...register("headline")}
             />
-            {errors.headline ? (
-              <p className="text-sm text-destructive">{errors.headline.message}</p>
-            ) : null}
+            <FieldError id="headline-error" message={errors.headline?.message} />
           </div>
 
           <div className="grid gap-5 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="experience">Years of experience</Label>
-              <Input id="experience" type="number" min={0} max={50} {...register("experience")} />
-              {errors.experience ? (
-                <p className="text-sm text-destructive">{errors.experience.message}</p>
-              ) : null}
+              <Input
+                id="experience"
+                type="number"
+                min={0}
+                max={50}
+                {...describeField("experience", errors.experience)}
+                {...register("experience")}
+              />
+              <FieldError id="experience-error" message={errors.experience?.message} />
             </div>
 
             <div className="space-y-2">
@@ -262,10 +256,13 @@ export function ProfileForm({
 
           <div className="space-y-2">
             <Label htmlFor="location">Location</Label>
-            <Input id="location" placeholder="Bengaluru, India" {...register("location")} />
-            {errors.location ? (
-              <p className="text-sm text-destructive">{errors.location.message}</p>
-            ) : null}
+            <Input
+              id="location"
+              placeholder="Bengaluru, India"
+              {...describeField("location", errors.location)}
+              {...register("location")}
+            />
+            <FieldError id="location-error" message={errors.location?.message} />
           </div>
 
           <div className="space-y-2">
@@ -274,18 +271,21 @@ export function ProfileForm({
               id="bio"
               className="h-28"
               placeholder="What you build, what you are good at, what you want next."
+              {...describeField("bio", errors.bio)}
               {...register("bio")}
             />
             <p className="text-xs text-muted-foreground">Up to 500 characters.</p>
-            {errors.bio ? <p className="text-sm text-destructive">{errors.bio.message}</p> : null}
+            <FieldError id="bio-error" message={errors.bio?.message} />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Targets</CardTitle>
-          <CardDescription>Used to score job matches and find your skill gaps.</CardDescription>
+          <CardTitle>What you are looking for</CardTitle>
+          <CardDescription>
+            Postings are scored against these, and your skill gaps are found from them.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
@@ -313,34 +313,37 @@ export function ProfileForm({
               <Label htmlFor="salaryExpectation">Annual salary expectation</Label>
               <Input
                 id="salaryExpectation"
-                placeholder="2500000"
+                inputMode="numeric"
+                placeholder="120,000"
+                {...describeField("salaryExpectation", errors.salaryExpectation)}
                 {...register("salaryExpectation")}
               />
-              {errors.salaryExpectation ? (
-                <p className="text-sm text-destructive">{errors.salaryExpectation.message}</p>
-              ) : null}
+              <FieldError
+                id="salaryExpectation-error"
+                message={errors.salaryExpectation?.message}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="salaryCurrency">Currency</Label>
               <Input
                 id="salaryCurrency"
-                placeholder="INR"
+                placeholder="USD"
                 maxLength={3}
                 className="uppercase"
+                {...describeField("salaryCurrency", errors.salaryCurrency)}
                 {...register("salaryCurrency")}
               />
-              {errors.salaryCurrency ? (
-                <p className="text-sm text-destructive">{errors.salaryCurrency.message}</p>
-              ) : null}
+              <FieldError id="salaryCurrency-error" message={errors.salaryCurrency?.message} />
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-3">
+      {/* Stays in view: the form is three screens long on a phone. */}
+      <div className="sticky bottom-20 z-10 flex items-center gap-3 rounded-xl border bg-card px-5 py-3 lg:bottom-4">
         <Button type="submit" disabled={saving || !isDirty}>
           {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-          {saving ? "Saving..." : "Save changes"}
+          {saving ? "Saving" : "Save changes"}
         </Button>
         {isDirty && !saving ? (
           <p className="text-sm text-muted-foreground">You have unsaved changes.</p>

@@ -53,9 +53,9 @@ beforeAll(async () => {
   const base = { userId: USER, provider: "OPENROUTER", model: "test-model" } as const;
   await client.aiRequestLog.createMany({
     data: [
-      { ...base, feature: "COVER_LETTER", inputTokens: 100, outputTokens: 50, latencyMs: 200 },
-      { ...base, feature: "COVER_LETTER", inputTokens: 300, outputTokens: 150, latencyMs: 400 },
-      { ...base, feature: "COVER_LETTER", blocked: true, blockReason: "injection" },
+      { ...base, feature: "RESUME_ROAST", inputTokens: 100, outputTokens: 50, latencyMs: 200 },
+      { ...base, feature: "RESUME_ROAST", inputTokens: 300, outputTokens: 150, latencyMs: 400 },
+      { ...base, feature: "RESUME_ROAST", blocked: true, blockReason: "injection" },
       { ...base, feature: "QUIZ_GENERATE", errorCode: "rate_limited" },
       // Outside the 24h window: must not be counted.
       { ...base, feature: "QUIZ_GENERATE", createdAt: new Date(NOW.getTime() - 25 * 3_600_000) },
@@ -92,10 +92,10 @@ describe("getAdminOverview", () => {
 
   it("aggregates AI requests by feature within the last 24 hours", async () => {
     const { ai } = await getAdminOverview(NOW);
-    const cover = ai.byFeature.find((row) => row.feature === "COVER_LETTER")!;
+    const roast = ai.byFeature.find((row) => row.feature === "RESUME_ROAST")!;
     const quiz = ai.byFeature.find((row) => row.feature === "QUIZ_GENERATE")!;
 
-    expect(cover).toMatchObject({
+    expect(roast).toMatchObject({
       requests: 3,
       inputTokens: 400,
       outputTokens: 200,

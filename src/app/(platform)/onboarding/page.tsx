@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { industries } from "@/data/industries";
+import { PageHeader } from "@/components/globals/page-header";
 import OnboardingForm from "@/components/onboarding/onboarding-form";
 import { getOnboardingStatus } from "@/actions/user";
 import { requireUser } from "@/server/auth/require-user";
@@ -19,8 +20,12 @@ export default async function OnboardingPage() {
   }
 
   return (
-    <main>
+    <div className="mx-auto max-w-xl space-y-6">
+      <PageHeader
+        title="Tell us what you do"
+        description="Your industry and skills decide which postings are scored highly for you. It takes about a minute, and everything can be changed later in Settings."
+      />
       <OnboardingForm industries={industries} />
-    </main>
+    </div>
   );
 }

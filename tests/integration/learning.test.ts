@@ -64,17 +64,6 @@ function candidate(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-const RESUME = `### Skills
-
-TypeScript, Postgres, Docker
-
-### Work Experience
-
-**Engineer** at Acme — 2021 - Present
-
-- Shipped a billing service in TypeScript on Postgres
-`;
-
 /** A posting asking for `tags`, with prose that corroborates them. */
 async function posting(id: string, tags: string[], score = 80) {
   await client.job.create({
@@ -102,7 +91,6 @@ async function wipe() {
   await client.industryUpdate.deleteMany({ where: { industrySlug: { in: ["tech", "finance"] } } });
   await client.jobMatch.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
   await client.job.deleteMany({ where: { sourceId: { startsWith: "learn-" } } });
-  await client.resume.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
   await client.profile.deleteMany({ where: { userId: { in: [USER, OTHER] } } });
   await client.user.deleteMany({ where: { id: { in: [USER, OTHER] } } });
 }
@@ -303,7 +291,6 @@ describe("the skill radar", () => {
   it("counts demand across the user's matches and marks what they cover", async () => {
     await posting("learn-1", ["Terraform", "TypeScript"], 90);
     await posting("learn-2", ["Terraform", "Kubernetes"], 80);
-    await client.resume.create({ data: { userId: USER, title: "Mine", content: RESUME } });
 
     const radar = await skillRadar(USER);
 
@@ -315,19 +302,8 @@ describe("the skill radar", () => {
     expect(terraform.share).toBe(1);
     expect(terraform.covered).toBe(false);
 
-    // On the resume, which is the document an employer reads.
-    expect(radar.demand.find((row) => row.skill === "TypeScript")!.evidence).toBe("resume");
+    expect(radar.demand.find((row) => row.skill === "TypeScript")!.covered).toBe(true);
     expect(radar.gaps.map((gap) => gap.skill)).toEqual(["Terraform", "Kubernetes"]);
-  });
-
-  it("credits a skill listed on the profile but not in the resume", async () => {
-    await posting("learn-3", ["Postgres"]);
-
-    const radar = await skillRadar(USER);
-    const postgres = radar.demand.find((row) => row.skill === "Postgres")!;
-
-    expect(postgres.covered).toBe(true);
-    expect(postgres.evidence).toBe("profile");
   });
 
   it("says plainly that it has nothing to measure", async () => {
@@ -343,7 +319,6 @@ describe("building a plan", () => {
   beforeEach(async () => {
     await posting("learn-10", ["Terraform", "Kubernetes"], 90);
     await posting("learn-11", ["Terraform"], 85);
-    await client.resume.create({ data: { userId: USER, title: "Mine", content: RESUME } });
 
     fetchDevToArticles.mockImplementation(async ({ skill }: { skill: string }) => ({
       candidates: [

@@ -5,9 +5,8 @@
  * Only a path on this site is accepted. The parameter is attacker-controlled
  * (anyone can send a sign-in link), so an absolute URL, a protocol-relative
  * `//host` or a `/\host` that browsers treat the same way would turn the
- * sign-in page into an open redirect. Better Auth checks OAuth callback URLs
- * against its trusted origins, but the email and password form navigates
- * itself, so the check has to happen here.
+ * sign-in page into an open redirect. The form navigates there itself, so the
+ * check has to happen here.
  *
  * An absolute URL is also what another app's auth flow sends (NextAuth's
  * `callbackUrl=http://localhost:3000/…`), which points at routes this app

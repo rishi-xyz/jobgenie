@@ -1,10 +1,9 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Check, Search, SlidersHorizontal, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,6 +16,7 @@ import {
 import { attributionFor } from "@/server/jobs/attribution";
 import { jobSearchParams } from "@/lib/job-search-params";
 import { formatEmploymentType } from "@/lib/job-format";
+import { cn } from "@/lib/utils";
 import type { EmploymentType, JobSource } from "@/generated/prisma/enums";
 
 /**
@@ -57,6 +57,7 @@ export function JobFilters({
   employmentTypes: EmploymentType[];
   tags: { tag: string; count: number }[];
 }) {
+  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [filters, setFilters] = useQueryStates(jobSearchParams, {
     shallow: false,
@@ -70,30 +71,29 @@ export function JobFilters({
     return current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
   }
 
-  const active =
-    filters.q.length > 0 ||
-    filters.remote ||
-    filters.source.length > 0 ||
-    filters.type.length > 0 ||
-    filters.tag.length > 0 ||
-    filters.salary !== null ||
-    filters.within !== null ||
-    filters.score !== null ||
-    filters.saved;
+  const activeCount =
+    [filters.remote, filters.saved, filters.score !== null, filters.salary !== null].filter(Boolean)
+      .length +
+    filters.source.length +
+    filters.type.length +
+    filters.tag.length;
+  const active = activeCount > 0 || filters.q.length > 0 || filters.within !== null;
 
   return (
-    <div className="space-y-3" data-pending={pending ? "" : undefined}>
+    // The page dims its results while this is set; see jobs/page.tsx.
+    <div className="space-y-4" data-pending={pending ? "" : undefined}>
       <form
-        className="flex flex-wrap items-center gap-2"
+        role="search"
+        className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           const value = String(new FormData(event.currentTarget).get("q") ?? "").trim();
           void setFilters({ q: value || null, page: null });
         }}
       >
-        <div className="relative min-w-[16rem] flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search
-            className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           {/**
@@ -106,159 +106,203 @@ export function JobFilters({
           <Input
             key={filters.q}
             name="q"
+            type="search"
             defaultValue={filters.q}
-            placeholder="Search titles, companies, skills…"
+            placeholder="Title, company or skill"
             aria-label="Search postings"
             className="pl-9"
           />
         </div>
-
-        <Select
-          value={filters.sort}
-          onValueChange={(value) =>
-            void setFilters({ sort: value as typeof filters.sort, page: null })
-          }
-        >
-          <SelectTrigger className="w-[11rem]" aria-label="Sort postings">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SORT_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={String(filters.within ?? 0)}
-          onValueChange={(value) => void setFilters({ within: Number(value) || null, page: null })}
-        >
-          <SelectTrigger className="w-[10rem]" aria-label="Filter by date posted">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {WITHIN_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
         <Button type="submit" disabled={pending}>
           Search
         </Button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <FilterChip
-          label="Remote only"
-          active={filters.remote}
-          onClick={() => void setFilters({ remote: !filters.remote || null, page: null })}
-        />
-        <FilterChip
-          label="Strong matches"
-          title="Scored 60 or above for your profile"
-          active={filters.score !== null}
-          onClick={() => void setFilters({ score: filters.score ? null : 60, page: null })}
-        />
-        <FilterChip
-          label="Saved"
-          active={filters.saved}
-          onClick={() => void setFilters({ saved: !filters.saved || null, page: null })}
-        />
-
-        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-        {employmentTypes.map((type) => (
-          <FilterChip
-            key={type}
-            label={formatEmploymentType(type)}
-            active={filters.type.includes(type)}
-            onClick={() => void setFilters({ type: toggle(filters.type, type), page: null })}
-          />
-        ))}
-
-        <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
-
-        {sources.map(({ source, count }) => (
-          <FilterChip
-            key={source}
-            label={`${attributionFor(source)?.name ?? source} (${count})`}
-            active={filters.source.includes(source)}
-            onClick={() => void setFilters({ source: toggle(filters.source, source), page: null })}
-          />
-        ))}
-
-        {active ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            onClick={() =>
-              void setFilters({
-                q: null,
-                remote: null,
-                source: null,
-                type: null,
-                mode: null,
-                tag: null,
-                salary: null,
-                within: null,
-                score: null,
-                saved: null,
-                page: null,
-              })
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-1 xl:gap-4">
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium max-xl:sr-only">Sort by</p>
+          <Select
+            value={filters.sort}
+            onValueChange={(value) =>
+              void setFilters({ sort: value as typeof filters.sort, page: null })
             }
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            Clear filters
-          </Button>
-        ) : null}
+            <SelectTrigger aria-label="Sort postings">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium max-xl:sr-only">Date posted</p>
+          <Select
+            value={String(filters.within ?? 0)}
+            onValueChange={(value) =>
+              void setFilters({ within: Number(value) || null, page: null })
+            }
+          >
+            <SelectTrigger aria-label="Filter by date posted">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {WITHIN_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {tags.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tags.map(({ tag }) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => void setFilters({ tag: toggle(filters.tag, tag), page: null })}
-            >
-              <Badge variant={filters.tag.includes(tag) ? "default" : "outline"}>{tag}</Badge>
-            </button>
+      <div className="flex items-center justify-between gap-2 xl:hidden">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={open}
+          aria-controls="job-filter-groups"
+          onClick={() => setOpen((previous) => !previous)}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+          {activeCount > 0 ? `Filters (${activeCount} on)` : "Filters"}
+        </Button>
+        {active ? clearButton() : null}
+      </div>
+
+      {/* Always open beside the list on wide screens; folded above it on narrow
+          ones, where thirty chips would push every posting off the page. */}
+      <div id="job-filter-groups" className={cn("space-y-5 xl:block", open ? "block" : "hidden")}>
+        <FilterGroup label="Show">
+          <FilterChip
+            label="Remote only"
+            active={filters.remote}
+            onClick={() => void setFilters({ remote: !filters.remote || null, page: null })}
+          />
+          <FilterChip
+            label="Scored 60 or more"
+            active={filters.score !== null}
+            onClick={() => void setFilters({ score: filters.score ? null : 60, page: null })}
+          />
+          <FilterChip
+            label="Saved"
+            active={filters.saved}
+            onClick={() => void setFilters({ saved: !filters.saved || null, page: null })}
+          />
+        </FilterGroup>
+
+        <FilterGroup label="Type">
+          {employmentTypes.map((type) => (
+            <FilterChip
+              key={type}
+              label={formatEmploymentType(type)}
+              active={filters.type.includes(type)}
+              onClick={() => void setFilters({ type: toggle(filters.type, type), page: null })}
+            />
           ))}
-        </div>
-      ) : null}
+        </FilterGroup>
+
+        {tags.length > 0 ? (
+          <FilterGroup label="Skills">
+            {tags.map(({ tag }) => (
+              <FilterChip
+                key={tag}
+                label={tag}
+                active={filters.tag.includes(tag)}
+                onClick={() => void setFilters({ tag: toggle(filters.tag, tag), page: null })}
+              />
+            ))}
+          </FilterGroup>
+        ) : null}
+
+        {sources.length > 0 ? (
+          <FilterGroup label="Board">
+            {sources.map(({ source, count }) => (
+              <FilterChip
+                key={source}
+                label={`${attributionFor(source)?.name ?? source} (${count})`}
+                active={filters.source.includes(source)}
+                onClick={() =>
+                  void setFilters({ source: toggle(filters.source, source), page: null })
+                }
+              />
+            ))}
+          </FilterGroup>
+        ) : null}
+
+        {active ? <div className="max-xl:hidden">{clearButton()}</div> : null}
+      </div>
     </div>
+  );
+
+  function clearButton() {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() =>
+          void setFilters({
+            q: null,
+            remote: null,
+            source: null,
+            type: null,
+            mode: null,
+            tag: null,
+            salary: null,
+            within: null,
+            score: null,
+            saved: null,
+            page: null,
+          })
+        }
+      >
+        <X aria-hidden="true" />
+        Clear filters
+      </Button>
+    );
+  }
+}
+
+function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+    </fieldset>
   );
 }
 
 function FilterChip({
   label,
   active,
-  title,
   onClick,
 }: {
   label: string;
   active: boolean;
-  title?: string;
   onClick: () => void;
 }) {
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant={active ? "default" : "outline"}
       onClick={onClick}
-      title={title}
       aria-pressed={active}
-      className="h-7 rounded-full px-3 text-xs"
+      className={cn(
+        "inline-flex h-7 items-center gap-1 rounded-full border px-3 text-xs transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-10 pointer-coarse:text-sm",
+        active
+          ? "border-primary bg-primary font-medium text-primary-foreground"
+          : "border-input bg-card hover:bg-accent",
+      )}
     >
+      {active ? <Check className="size-3" aria-hidden="true" /> : null}
       {label}
-    </Button>
+    </button>
   );
 }

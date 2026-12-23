@@ -1,9 +1,10 @@
+import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 
 import DashboardView from "@/components/dashboard/dashboard-view";
 import { getIndustryInsights } from "@/actions/dashboard";
+import { EmptyState } from "@/components/globals/empty-state";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { AiError } from "@/server/ai/errors";
 
 export const dynamic = "force-dynamic";
@@ -28,41 +29,35 @@ export default async function DashboardPage() {
      */
     if (!(error instanceof AiError)) throw error;
     return (
-      <div className="container mx-auto">
-        <Card>
-          <CardContent className="space-y-3 py-12 text-center">
-            <p className="font-medium">Industry insights are not available yet</p>
-            <p className="mx-auto max-w-prose text-sm text-muted-foreground">{error.userMessage}</p>
-            {KEY_FIXES.has(error.code) ? (
-              <Button asChild variant="outline">
-                <Link href="/settings/models">Add your own API key</Link>
-              </Button>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
+      <EmptyState
+        icon={TrendingUp}
+        title="Industry insights are not available yet"
+        description={error.userMessage}
+        action={
+          KEY_FIXES.has(error.code) ? (
+            <Button asChild variant="outline">
+              <Link href="/settings/models">Add your own API key</Link>
+            </Button>
+          ) : undefined
+        }
+      />
     );
   }
 
   if (!insights) {
     return (
-      <div className="container mx-auto">
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="font-medium">No industry insights yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Finish setting your industry and specialisation to see salary ranges, demand and
-              trends for your field.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <EmptyState
+        icon={TrendingUp}
+        title="No industry insights yet"
+        description="Set your industry and specialization to see salary ranges, demand and trends for your field."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/settings/profile">Set your industry</Link>
+          </Button>
+        }
+      />
     );
   }
 
-  return (
-    <div className="container mx-auto">
-      <DashboardView insights={insights} />
-    </div>
-  );
+  return <DashboardView insights={insights} />;
 }

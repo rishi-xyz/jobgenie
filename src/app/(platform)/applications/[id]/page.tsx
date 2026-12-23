@@ -1,5 +1,5 @@
 import { formatDistanceToNowStrict, format } from "date-fns";
-import { ArrowLeft, Building2, ExternalLink, MapPin, PenBox } from "lucide-react";
+import { Building2, ExternalLink, MapPin, Mic, Flame } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   ApplicationDetailForm,
 } from "@/components/applications/application-detail-form";
 import { STAGE_ACCENTS, STAGE_LABELS } from "@/components/applications/stage-meta";
+import { PageHeader } from "@/components/globals/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { getApplication } from "@/server/applications/query";
 import { requireOnboardedUser } from "@/server/auth/require-user";
 
-export const metadata: Metadata = { title: "Application · JobGenie" };
+export const metadata: Metadata = { title: "Application | JobGenie" };
 
 /**
  * One application, with its history.
@@ -37,88 +38,75 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/applications"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All applications
-      </Link>
+      <PageHeader
+        back={{ href: "/applications", label: "All applications" }}
+        title={application.title}
+        description={
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <Building2 className="size-4" aria-hidden="true" />
+              {application.company}
+            </span>
+            {application.isRemote || application.location ? (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-4" aria-hidden="true" />
+                {application.isRemote ? "Remote" : application.location}
+              </span>
+            ) : null}
+            {salary ? <span>{salary}</span> : null}
+            {application.appliedAt ? (
+              <span>Applied {formatDistanceToNowStrict(application.appliedAt)} ago</span>
+            ) : null}
+          </p>
+        }
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-6">
-          <div className="space-y-3">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+          <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn("h-2.5 w-2.5 rounded-full", STAGE_ACCENTS[application.stage])}
-                aria-hidden="true"
-              />
-              <Badge variant="secondary">{STAGE_LABELS[application.stage]}</Badge>
+              <Badge variant="secondary" className="gap-1.5">
+                <span
+                  className={cn("size-2 rounded-full", STAGE_ACCENTS[application.stage])}
+                  aria-hidden="true"
+                />
+                {STAGE_LABELS[application.stage]}
+              </Badge>
               {application.jobId === null ? <Badge variant="outline">Added by hand</Badge> : null}
               {application.score !== null ? (
-                <Badge variant="outline">{Math.round(application.score)} match</Badge>
+                <Badge variant="outline">Match score {Math.round(application.score)}</Badge>
               ) : null}
             </div>
 
-            <h1 className="text-3xl leading-tight font-bold">{application.title}</h1>
-
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <Building2 className="h-4 w-4" aria-hidden="true" />
-                {application.company}
-              </span>
-              {application.isRemote || application.location ? (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  {application.isRemote ? "Remote" : application.location}
-                </span>
-              ) : null}
-              {salary ? <span>{salary}</span> : null}
-              {application.appliedAt ? (
-                <span>Applied {formatDistanceToNowStrict(application.appliedAt)} ago</span>
-              ) : null}
-            </p>
-
             <div className="flex flex-wrap gap-2">
               {application.jobId ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/jobs/${application.jobId}`}>Open the posting here</Link>
-                </Button>
+                <>
+                  <Button asChild size="sm">
+                    <Link href={`/interview/live?jobId=${application.jobId}`}>
+                      <Mic aria-hidden="true" />
+                      Practise the interview
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/resume?jobId=${application.jobId}`}>
+                      <Flame aria-hidden="true" />
+                      Check my resume against it
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/jobs/${application.jobId}`}>View posting</Link>
+                  </Button>
+                </>
               ) : null}
               {application.url ? (
                 <Button asChild variant="outline" size="sm">
                   <a href={application.url} target="_blank" rel="noopener noreferrer">
                     Original listing
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ExternalLink aria-hidden="true" />
                   </a>
                 </Button>
               ) : null}
-              {application.jobId ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/ai-cover-letter/new?jobId=${application.jobId}`}>
-                    <PenBox className="h-3.5 w-3.5" aria-hidden="true" />
-                    Write a cover letter
-                  </Link>
-                </Button>
-              ) : null}
             </div>
-
-            {application.coverLetters.length > 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Cover letters for this role:{" "}
-                {application.coverLetters.map((letter, index) => (
-                  <span key={letter.id}>
-                    {index > 0 ? ", " : ""}
-                    <Link
-                      href={`/ai-cover-letter/${letter.id}`}
-                      className="underline underline-offset-4"
-                    >
-                      {format(letter.createdAt, "d MMM")}
-                    </Link>
-                  </span>
-                ))}
-              </p>
-            ) : null}
           </div>
 
           <Card>
@@ -128,12 +116,12 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             <CardContent className="space-y-4">
               <AddNoteForm applicationId={application.id} />
 
-              <ol className="space-y-3">
+              <ol className="space-y-5 border-l pl-5">
                 {application.events.map((event) => (
-                  <li key={event.id} className="flex gap-3">
+                  <li key={event.id} className="relative">
                     <span
                       className={cn(
-                        "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                        "absolute top-1.5 -left-[25.5px] size-2.5 rounded-full ring-4 ring-card",
                         STAGE_ACCENTS[event.toStage],
                       )}
                       aria-hidden="true"
@@ -147,7 +135,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
                         {event.fromStage ? (
                           <>
                             <span className="text-muted-foreground">
-                              {STAGE_LABELS[event.fromStage]} →{" "}
+                              {STAGE_LABELS[event.fromStage]} to{" "}
                             </span>
                             <span className="font-medium">{STAGE_LABELS[event.toStage]}</span>
                           </>
@@ -170,9 +158,9 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         </div>
 
         <aside>
-          <Card className="lg:sticky lg:top-24">
+          <Card className="xl:sticky xl:top-20">
             <CardHeader>
-              <CardTitle className="text-base">Your notes</CardTitle>
+              <CardTitle className="text-base">Next step and notes</CardTitle>
             </CardHeader>
             <CardContent>
               <ApplicationDetailForm

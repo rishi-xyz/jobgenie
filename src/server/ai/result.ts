@@ -33,6 +33,8 @@ export type AiActionResult<T> =
 const BYOK_FIXES: ReadonlySet<AiErrorCode> = new Set<AiErrorCode>([
   "QUOTA_EXCEEDED",
   "NO_PROVIDER",
+  "OWN_KEY_REQUIRED",
+  "KEY_REJECTED",
 ]);
 
 /**

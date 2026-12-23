@@ -30,7 +30,7 @@ import type { ProviderKeySummary } from "@/server/ai/keys";
  */
 
 const PROVIDERS: {
-  value: Extract<AiProvider, "OPENROUTER" | "GOOGLE" | "OPENAI_COMPATIBLE">;
+  value: Extract<AiProvider, "OPENROUTER" | "OPENAI_COMPATIBLE">;
   label: string;
   help: string;
   where: string;
@@ -38,14 +38,8 @@ const PROVIDERS: {
   {
     value: "OPENROUTER",
     label: "OpenRouter",
-    help: "One key, hundreds of models. The best default.",
+    help: "One key, hundreds of models. Without credit it uses free models, whose providers may keep what you send.",
     where: "openrouter.ai/keys",
-  },
-  {
-    value: "GOOGLE",
-    label: "Google AI Studio",
-    help: "Gemini models. Has its own generous free tier.",
-    where: "aistudio.google.com/apikey",
   },
   {
     value: "OPENAI_COMPATIBLE",
@@ -121,9 +115,8 @@ export function ProviderKeys({ keys }: { keys: ProviderKeySummary[] }) {
         <CardHeader>
           <CardTitle>Your API keys</CardTitle>
           <CardDescription>
-            Keys are encrypted with AES-256-GCM before they are stored, are never returned to the
-            browser, and are never written to logs. Requests made with your key are recorded for
-            your usage history but are not subject to the daily cap.
+            Encrypted with AES-256-GCM before they are stored, and never shown again, here or in
+            logs. Requests on your own key are not limited by the daily allowance.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -161,7 +154,7 @@ export function ProviderKeys({ keys }: { keys: ProviderKeySummary[] }) {
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         Added {formatter.format(key.createdAt)}
-                        {key.lastUsedAt ? ` · last used ${formatter.format(key.lastUsedAt)}` : ""}
+                        {key.lastUsedAt ? `, last used ${formatter.format(key.lastUsedAt)}` : ""}
                       </p>
                     </div>
 
