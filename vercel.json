@@ -1,13 +1,3 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    { "path": "/api/cron/jobs:ingest", "schedule": "0 */3 * * *" },
-    { "path": "/api/cron/embeddings:backfill", "schedule": "30 */4 * * *" },
-    { "path": "/api/cron/embeddings:repair", "schedule": "15 5 * * *" },
-    { "path": "/api/cron/matches:compute", "schedule": "0 */6 * * *" },
-    { "path": "/api/cron/insights:refresh", "schedule": "0 4 * * *" },
-    { "path": "/api/cron/jobs:prune", "schedule": "45 3 * * *" },
-    { "path": "/api/cron/digest:build", "schedule": "20 4 * * *" },
-    { "path": "/api/cron/interviews:sweep", "schedule": "10 */6 * * *" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }

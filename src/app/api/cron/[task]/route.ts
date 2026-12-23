@@ -16,8 +16,8 @@ import { CRON_TASK_NAMES, isCronTaskName, runCronTask } from "@/server/cron/task
  * backfill — the task's own budget in the registry is set below this, so the
  * task aborts itself and reports rather than being cut off mid-write.
  *
- * Vercel Cron issues GET with `Authorization: Bearer $CRON_SECRET`, so GET is
- * supported for it; GitHub Actions and the CLI use POST.
+ * GitHub Actions (.github/workflows/cron.yml) uses POST. GET is supported for
+ * Vercel Cron, which issues it with `Authorization: Bearer $CRON_SECRET`.
  */
 
 export const dynamic = "force-dynamic";

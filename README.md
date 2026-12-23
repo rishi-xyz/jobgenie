@@ -198,11 +198,10 @@ endpoint answers 503 rather than running unauthenticated, because an open
 `/api/cron/jobs:ingest` is a free way for anyone to make the server hammer four
 job feeds until their rate limits suspend our access.
 
-Two schedules are committed, and they are not redundant. `vercel.json` is for a
-Pro deployment; `.github/workflows/cron.yml` is what actually runs on the free
-tier, where Vercel allows two cron jobs evaluated once a day and this project
-wants ingestion every three hours. The Actions workflow needs `APP_URL` and
-`CRON_SECRET` as repository secrets.
+The schedule is `.github/workflows/cron.yml`, and it needs `APP_URL` and
+`CRON_SECRET` as repository secrets. It is not in `vercel.json` because Vercel's
+Hobby plan refuses to deploy a cron job that runs more than once a day, and this
+project wants ingestion every three hours.
 
 Each task is bounded and idempotent: the schedule is at-least-once, a task
 aborts itself at its own budget rather than being cut off mid-write by the

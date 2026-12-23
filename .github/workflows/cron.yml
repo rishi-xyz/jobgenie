@@ -1,9 +1,7 @@
-# The scheduler, for a deployment that has no platform cron.
+# The scheduler: the only one, for all eight tasks.
 #
-# Vercel's Hobby plan allows two cron jobs, evaluated once a day. This project
-# has eight tasks and wants jobs:ingest every few hours, so vercel.json alone is
-# not enough on the free tier — these schedules are the ones that actually run,
-# and Vercel's are the fallback for a Pro deployment.
+# There is none in vercel.json, because Vercel's Hobby plan refuses to deploy a
+# cron job that runs more than once a day, and jobs:ingest wants every few hours.
 #
 # Needs two repository secrets:
 #   CRON_SECRET  — the same value as the deployment's CRON_SECRET
