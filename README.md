@@ -203,6 +203,10 @@ The schedule is `.github/workflows/cron.yml`, and it needs `APP_URL` and
 Hobby plan refuses to deploy a cron job that runs more than once a day, and this
 project wants ingestion every three hours.
 
+`vercel.json` turns on Fluid compute. Without it the Hobby plan caps a function
+at 60 seconds and refuses to deploy the AI and scheduler routes, which ask for up
+to 300.
+
 Each task is bounded and idempotent: the schedule is at-least-once, a task
 aborts itself at its own budget rather than being cut off mid-write by the
 platform, and a failed run answers 500 so a monitor notices instead of showing a
