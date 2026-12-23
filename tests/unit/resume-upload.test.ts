@@ -120,7 +120,7 @@ describe("the request", () => {
       },
     });
     await expect(readResumeUpload(post(endless), "size-user")).rejects.toEqual(
-      refusal(413, /over 5 MB/),
+      refusal(413, /over 4 MB/),
     );
     expect(sent).toBeLessThan(10 * 1024 * 1024);
   });

@@ -89,7 +89,7 @@ fills in the vectors that are missing.
 
 A resume is untrusted input twice over: as a file, and as text a model reads.
 
-- **The file.** PDF only, 5 MB and 10 pages at most, checked by content and not
+- **The file.** PDF only, 4 MB and 10 pages at most, checked by content and not
   by name. It is parsed in a separate Node process (`src/server/resume/pdf`)
   with no network, no environment and no file access beyond the parser itself,
   and that process is killed at 10 seconds or 350 MB. A decompression bomb
