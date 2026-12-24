@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 
 import { client } from "@/lib/prisma";
@@ -30,6 +30,22 @@ export const getCurrentUser = cache(async () => {
     include: { profile: true },
   });
 });
+
+/**
+ * Whether to offer the dashboard rather than a way to sign in, on pages that
+ * are open to everyone. A lookup that fails counts as signed out: the landing
+ * page has to load while the database is down. Never use this to protect
+ * anything; that is requireUser().
+ */
+export async function isSignedIn(): Promise<boolean> {
+  try {
+    return (await getCurrentUser()) !== null;
+  } catch (error) {
+    unstable_rethrow(error);
+    console.warn("Could not read the session on a public page:", error);
+    return false;
+  }
+}
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 

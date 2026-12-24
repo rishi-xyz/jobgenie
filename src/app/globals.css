@@ -63,6 +63,8 @@
   --field-foreground: oklch(0.24 0.075 328);
   --deep: oklch(0.33 0.13 333);
   --deep-foreground: oklch(0.98 0.01 340);
+  /* The thick edge around pictures of the app. */
+  --frame: oklch(0.24 0.075 328);
   --tint-sun: oklch(0.94 0.07 90);
   --tint-blush: oklch(0.92 0.042 350);
   --tint-jade: oklch(0.92 0.045 178);
@@ -111,6 +113,7 @@
   --field-foreground: oklch(0.97 0.012 340);
   --deep: oklch(0.29 0.105 330);
   --deep-foreground: oklch(0.97 0.012 340);
+  --frame: oklch(0.46 0.1 330);
   --tint-sun: oklch(0.34 0.06 75);
   --tint-blush: oklch(0.31 0.075 350);
   --tint-jade: oklch(0.32 0.05 185);
@@ -155,6 +158,7 @@
   --color-field-foreground: var(--field-foreground);
   --color-deep: var(--deep);
   --color-deep-foreground: var(--deep-foreground);
+  --color-frame: var(--frame);
   --color-tint-sun: var(--tint-sun);
   --color-tint-blush: var(--tint-blush);
   --color-tint-jade: var(--tint-jade);
@@ -213,22 +217,47 @@
   -webkit-box-decoration-break: clone;
 }
 
+/* A number that can be animated: see `.count`. */
+@property --count {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/**
+ * A number that rolls to its new value when `--count` changes. It is drawn by a
+ * pseudo-element, so put the real number beside it for assistive technology.
+ */
+@utility count {
+  &::after {
+    counter-reset: count var(--count);
+    content: counter(count);
+  }
+}
+
 /* ---------------------------------------------------------------------------
- * Entrance animations on the landing page: smoke leaves the lamp and brings the
- * jobs with it, and lower down the example posting is highlighted and its score
- * added up. Each ends at the resting state, so with reduced motion, or no
- * animation support, the finished picture is simply there.
+ * Motion on the landing page. Three kinds:
+ *
+ *  - on load: smoke leaves the lamp, and the window of jobs rises with it;
+ *  - once, when seen: anything inside an <InView> waits for it to be on screen;
+ *  - with the scroll: CSS timelines, where the browser has them.
+ *
+ * Every animation runs *from* somewhere *to* the resting state, and all of them
+ * are inside `no-preference`. So with reduced motion, or without support, the
+ * finished picture is simply there.
  * ------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
+  /* Held at its first frame until <InView> has seen it. Not without scripting,
+     when nothing would ever let go. */
+  @media (scripting: enabled) {
+    [data-play="wait"] * {
+      animation-play-state: paused !important;
+    }
+  }
+
   @keyframes tally-in {
     from {
       transform: scaleX(0);
-    }
-  }
-  @keyframes marker-in {
-    from {
-      background-color: transparent;
-      color: inherit;
     }
   }
   .tally-in {
@@ -236,28 +265,196 @@
     animation: tally-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: calc(0.35s + var(--i, 0) * 0.14s);
   }
-  @keyframes smoke-draw {
+
+  @keyframes marker-in {
     from {
-      stroke-dashoffset: 1.01;
+      background-color: transparent;
+      color: inherit;
     }
-  }
-  @keyframes card-out {
-    from {
-      opacity: 0;
-      transform: translateY(5rem) scale(0.5);
-    }
-  }
-  .smoke-draw {
-    animation: smoke-draw 0.65s linear backwards;
-    animation-delay: calc(0.1s + var(--i, 0) * 0.6s);
-  }
-  .hero-card {
-    animation: card-out 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-    animation-delay: calc(0.55s + var(--i, 0) * 0.18s);
   }
   .marker-in {
     animation: marker-in 0.3s ease-out backwards;
     animation-delay: calc(0.35s + var(--i, 0) * 0.14s);
+  }
+
+  @keyframes count-in {
+    from {
+      --count: 0;
+    }
+  }
+  .count-in {
+    animation: count-in 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s backwards;
+  }
+  .count {
+    transition: --count 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* Any path or line with pathLength={1}. */
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1.01;
+    }
+  }
+  .smoke-draw {
+    animation: draw 0.65s linear backwards;
+    animation-delay: calc(0.1s + var(--i, 0) * 0.6s);
+  }
+  .pen-draw {
+    stroke-dasharray: 1.01 1.01;
+    animation: draw 0.5s cubic-bezier(0.5, 0, 0.3, 1) 0.5s backwards;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--rise, 3rem));
+    }
+  }
+  .window-in {
+    --rise: 5rem;
+    animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards;
+  }
+
+  /* The hero's own clock: when it is full, the next person's turn starts. */
+  @keyframes turn {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .turn {
+    transform-origin: left;
+    animation: turn 5s linear;
+  }
+
+  /* The feature pictures. */
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(1rem) scale(0.85);
+    }
+  }
+  .pop {
+    animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    animation-delay: calc(0.2s + var(--i, 0) * 0.4s);
+  }
+  @keyframes strike {
+    from {
+      background-size: 0 1.5px;
+    }
+  }
+  .strike {
+    animation: strike 0.6s ease-in-out 0.3s backwards;
+  }
+  @keyframes fan {
+    from {
+      transform: rotate(0);
+    }
+  }
+  .fan {
+    animation: fan 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.1s backwards;
+  }
+  @keyframes voice {
+    50% {
+      transform: scaleY(0.3);
+    }
+  }
+  /* Stops by itself, inside the five seconds that would need a pause button. */
+  .voice {
+    animation: voice 0.6s ease-in-out calc(0.5s + var(--i, 0) * -0.17s) 7;
+  }
+  @keyframes carry {
+    from {
+      transform: translate(-106%, -62%) rotate(7deg);
+    }
+    25% {
+      transform: translate(-106%, -78%) rotate(4deg);
+    }
+  }
+  .carry {
+    animation: carry 1.5s cubic-bezier(0.5, 0, 0.2, 1) 0.4s backwards;
+  }
+}
+
+/* Struck out with a background, because a text-decoration cannot be drawn. */
+.strike {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 100% 1.5px;
+}
+
+/**
+ * The feature panels pile up: each sticks a little lower than the one before.
+ * Only where a whole panel fits under the header, or its end could not be read.
+ */
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .stack > li {
+    position: sticky;
+    top: calc(5.5rem + var(--i) * 0.9rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .rise {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+
+    .smoke-scroll .smoke-draw {
+      animation: draw linear backwards;
+      animation-timeline: --smoke;
+      animation-range: cover 15% cover 60%;
+    }
+    .smoke-scroll {
+      view-timeline: --smoke block;
+    }
+
+    /* The bar in the header fills like a score as the page is read. */
+    @keyframes read {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+    .read {
+      animation: read linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes settle {
+      from {
+        background-color: var(--field);
+      }
+    }
+    .settle {
+      animation: settle linear backwards;
+      animation-timeline: scroll(root);
+      /* About where the hero ends: further down when its parts are stacked. */
+      animation-range: 76rem 84rem;
+    }
+    @media (min-width: 64rem) {
+      .settle {
+        animation-range: 52rem 60rem;
+      }
+    }
+
+    @media (min-width: 64rem) and (min-height: 44rem) {
+      .stack {
+        view-timeline: --stack block;
+      }
+      @keyframes step-back {
+        to {
+          transform: scale(calc(1 - 0.035 * (var(--n) - 1 - var(--i))));
+        }
+      }
+      .stack > li > * {
+        transform-origin: 50% 0;
+        animation: step-back linear forwards;
+        animation-timeline: --stack;
+        animation-range: exit-crossing calc(var(--i) / var(--n) * 100%) exit-crossing
+          calc((var(--i) + 1) / var(--n) * 100%);
+      }
+    }
   }
 }
 

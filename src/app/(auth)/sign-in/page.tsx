@@ -1,17 +1,28 @@
 import type { Metadata } from "next";
+import type { Route } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { Logo } from "@/components/globals/logo";
 import { MatchExample } from "@/components/marketing/match-example";
 import { Skeleton } from "@/components/ui/skeleton";
+import { safeCallbackPath } from "@/lib/callback-url";
+import { isSignedIn } from "@/server/auth/require-user";
 
 export const metadata: Metadata = {
   title: "Sign in | JobGenie",
 };
 
-export default function SignInPage() {
+export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  // The same check requireUser() makes, so the two cannot send someone back and
+  // forth: whoever is sent away here is let in there.
+  if (await isSignedIn()) {
+    const { callbackUrl } = await searchParams;
+    redirect(safeCallbackPath(Array.isArray(callbackUrl) ? callbackUrl[0] : callbackUrl) as Route);
+  }
+
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <main className="flex flex-col px-6 py-8 sm:px-10">

@@ -6,10 +6,13 @@ import { useState } from "react";
 
 import { Logo } from "@/components/globals/logo";
 import { ThemeSwitcher } from "@/components/globals/themeSwitcher";
+import { REASON_COLORS } from "@/components/jobs/match-score";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const SECTIONS = [
-  { href: "#score", label: "How scoring works" },
+  { href: "#how", label: "How it works" },
+  { href: "#score", label: "Scoring" },
   { href: "#what-it-does", label: "What it does" },
   { href: "#cost", label: "What it costs" },
   { href: "#questions", label: "Questions" },
@@ -18,12 +21,13 @@ const SECTIONS = [
 const LINK =
   "rounded-sm text-sm font-medium underline-offset-8 hover:underline focus-visible:ring-[3px] focus-visible:ring-field-foreground focus-visible:outline-none";
 
-export function MarketingHeader() {
+/** Someone signed in is offered their dashboard, not a way to sign in again. */
+export function MarketingHeader({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
     <header
-      className="sticky top-0 z-40 bg-field text-field-foreground"
+      className="settle supports-not-[animation-timeline:scroll()]:bg-field sticky top-0 z-40 bg-card text-foreground motion-reduce:bg-field"
       onKeyDown={(event) => {
         if (event.key === "Escape") setOpen(false);
       }}
@@ -46,18 +50,24 @@ export function MarketingHeader() {
 
         <div className="flex items-center gap-1 sm:gap-2">
           <ThemeSwitcher />
-          {/* The dashboard, not /sign-in: someone already signed in goes
-              straight there, and everyone else is asked to sign in first. */}
-          <Button
-            asChild
-            variant="ghost"
-            className="hidden hover:bg-field-foreground/10 hover:text-field-foreground sm:inline-flex"
-          >
-            <Link href="/dashboard">Log in</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/sign-in?mode=sign-up">Get started</Link>
-          </Button>
+          {signedIn ? (
+            <Button asChild>
+              <Link href="/dashboard">Dashboard</Link>
+            </Button>
+          ) : (
+            <>
+              <Button
+                asChild
+                variant="ghost"
+                className="hidden hover:bg-field-foreground/10 hover:text-field-foreground sm:inline-flex"
+              >
+                <Link href="/sign-in">Log in</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/sign-in?mode=sign-up">Get started</Link>
+              </Button>
+            </>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -86,14 +96,35 @@ export function MarketingHeader() {
                 </a>
               </li>
             ))}
-            <li className="sm:hidden">
-              <Link href="/dashboard" className="block py-3">
-                Log in
-              </Link>
-            </li>
+            {signedIn ? null : (
+              <li className="sm:hidden">
+                <Link href="/sign-in" className="block py-3">
+                  Log in
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       ) : null}
+
+      <ReadingBar />
     </header>
+  );
+}
+
+/** A score's proportions: profile, skills, role, seniority, location, pay. */
+const SHARES = ["w-[40%]", "w-1/4", "w-[10%]", "w-[10%]", "w-[10%]", "w-[5%]"];
+
+/** Fills up like a score as the page is read. Absent where it cannot move. */
+function ReadingBar() {
+  return (
+    <div
+      aria-hidden="true"
+      className="read absolute inset-x-0 top-full hidden h-1 motion-safe:supports-[animation-timeline:scroll()]:flex"
+    >
+      {Object.values(REASON_COLORS).map((color, index) => (
+        <span key={color} className={cn(color, SHARES[index])} />
+      ))}
+    </div>
   );
 }

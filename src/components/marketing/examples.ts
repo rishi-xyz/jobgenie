@@ -15,7 +15,7 @@ import {
  * so.
  */
 
-const CANDIDATE: MatchCandidate = {
+const BACKEND_ENGINEER: MatchCandidate = {
   skills: ["Go", "Postgres", "Kubernetes", "React"],
   targetRoles: ["Backend Engineer"],
   seniority: "SENIOR",
@@ -24,6 +24,28 @@ const CANDIDATE: MatchCandidate = {
   workMode: "REMOTE",
   // Minor units, as Profile.salaryExpectation is.
   salaryExpectation: 12_000_000,
+  salaryCurrency: "USD",
+};
+
+const IOS_DEVELOPER: MatchCandidate = {
+  skills: ["Swift", "SwiftUI", "Xcode", "React Native"],
+  targetRoles: ["iOS Developer", "Mobile Engineer"],
+  seniority: "JUNIOR",
+  yearsExperience: 1,
+  location: null,
+  workMode: "REMOTE",
+  salaryExpectation: 5_500_000,
+  salaryCurrency: "USD",
+};
+
+const DATA_ANALYST: MatchCandidate = {
+  skills: ["SQL", "Python", "Tableau", "Postgres"],
+  targetRoles: ["Data Analyst"],
+  seniority: "MID",
+  yearsExperience: 4,
+  location: null,
+  workMode: "REMOTE",
+  salaryExpectation: 8_000_000,
   salaryCurrency: "USD",
 };
 
@@ -67,31 +89,76 @@ const IOS_JOB: MatchJob = {
   salaryCurrency: "USD",
 };
 
-/** Each posting, and what the embedding model would report for it. */
-const SCORED: [MatchJob, number][] = [
-  [BACKEND_JOB, 0.66],
-  [PLATFORM_JOB, 0.55],
-  [IOS_JOB, 0.36],
+const ANALYST_JOB: MatchJob = {
+  ...REMOTE,
+  id: "example-analyst",
+  title: "Data Analyst",
+  company: "Specimen Health",
+  tags: ["SQL", "Python", "Tableau"],
+  descriptionText:
+    "Answer the clinic teams' questions in SQL and Python, and keep their Tableau dashboards honest.",
+  salaryMin: 70_000,
+  salaryMax: 90_000,
+  salaryCurrency: "USD",
+};
+
+const MOBILE_JOB: MatchJob = {
+  ...REMOTE,
+  id: "example-mobile",
+  title: "Senior Mobile Engineer",
+  company: "Demo Transit",
+  tags: ["Swift", "Kotlin", "React Native"],
+  descriptionText: "Lead our rider app across Swift, Kotlin and React Native.",
+  salaryMin: 120_000,
+  salaryMax: 150_000,
+  salaryCurrency: "USD",
+};
+
+const JOBS = [BACKEND_JOB, PLATFORM_JOB, ANALYST_JOB, MOBILE_JOB, IOS_JOB];
+
+/**
+ * The people in the hero's window, each with what the embedding model would
+ * report for every job in JOBS, in that order.
+ */
+const PEOPLE = [
+  {
+    label: "Backend engineer",
+    candidate: BACKEND_ENGINEER,
+    similarity: [0.66, 0.55, 0.42, 0.44, 0.36],
+  },
+  { label: "iOS developer", candidate: IOS_DEVELOPER, similarity: [0.4, 0.36, 0.34, 0.58, 0.67] },
+  { label: "Data analyst", candidate: DATA_ANALYST, similarity: [0.45, 0.42, 0.68, 0.35, 0.34] },
 ];
 
 export function scoreBackendJob() {
-  return scoreJob(CANDIDATE, BACKEND_JOB, SCORED[0][1]);
+  return scoreJob(BACKEND_ENGINEER, BACKEND_JOB, PEOPLE[0].similarity[0]);
 }
 
-export type HeroExample = {
-  id: string;
-  title: string;
-  company: string;
-  score: number;
-  reasons: MatchReason[];
-  missingSkills: string[];
+export type HeroJob = { id: string; title: string; company: string };
+export type HeroPerson = {
+  label: string;
+  /** One per job, in the jobs' order. `rank` 0 is the best fit. */
+  matches: { score: number; rank: number; reasons: MatchReason[] }[];
 };
 
-export function heroExamples(): HeroExample[] {
-  return SCORED.map(([job, similarity]) => {
-    const { score, reasons, missingSkills } = scoreJob(CANDIDATE, job, similarity);
-    return { id: job.id, title: job.title, company: job.company, score, reasons, missingSkills };
-  });
+/** The same postings, scored for three different people. */
+export function heroMatches(): { jobs: HeroJob[]; people: HeroPerson[] } {
+  return {
+    jobs: JOBS.map(({ id, title, company }) => ({ id, title, company })),
+    people: PEOPLE.map(({ label, candidate, similarity }) => {
+      const scored = JOBS.map((job, index) => scoreJob(candidate, job, similarity[index]));
+      return {
+        label,
+        matches: scored.map(({ score, reasons }, index) => ({
+          score,
+          reasons,
+          rank: scored.filter(
+            (other, position) => other.score > score || (other.score === score && position < index),
+          ).length,
+        })),
+      };
+    }),
+  };
 }
 
 /** The backend posting's text, cut at the phrases that earned points. */

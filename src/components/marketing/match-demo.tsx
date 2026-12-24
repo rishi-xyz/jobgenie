@@ -54,7 +54,7 @@ export function MatchDemo({
     );
 
   return (
-    <figure className="overflow-hidden rounded-[2rem] border-2 border-foreground bg-card text-left text-card-foreground">
+    <figure className="overflow-hidden rounded-[2rem] border-2 border-b-8 border-frame bg-card text-left text-card-foreground">
       <div className={cn("grid", !stacked && "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
         <div className={cn("space-y-4 p-6", !stacked && "md:p-9")}>
           <div>
@@ -86,7 +86,12 @@ export function MatchDemo({
         >
           <p className="flex items-baseline gap-2">
             <span className="font-display text-8xl leading-none font-extrabold tracking-tight tabular-nums">
-              {Math.round(score)}
+              <span className="sr-only">{Math.round(score)}</span>
+              <span
+                aria-hidden="true"
+                className="count-in count"
+                style={{ "--count": Math.round(score) } as React.CSSProperties}
+              />
             </span>
             <span className="text-muted-foreground">of 100</span>
           </p>

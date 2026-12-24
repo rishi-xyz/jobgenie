@@ -35,6 +35,21 @@ test("landing page renders and exposes security headers", async ({ page }) => {
   await expect(page).toHaveTitle(/JobGenie/i);
 });
 
+test("the landing page offers a visitor an account, and re-scores its jobs", async ({ page }) => {
+  await page.goto("/");
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/sign-in");
+  await expect(banner.getByRole("link", { name: "Get started" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+
+  // Choosing a person re-sorts the list, and stops it moving on by itself.
+  await page.getByRole("button", { name: "Data analyst" }).click();
+  await expect(page.getByText("Data Analyst comes first.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  await page.getByRole("button", { name: /Rub the lamp/ }).click();
+  await expect(page.getByText("Senior Backend Engineer comes first.")).toBeVisible();
+});
+
 test.describe("the Content-Security-Policy", () => {
   test("is sent with a fresh nonce on every page load", async ({ request }) => {
     const nonceOf = async () => {

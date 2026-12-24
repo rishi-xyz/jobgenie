@@ -88,12 +88,15 @@ export function SmokeRibbon({
   points,
   crossing,
   edge = "var(--field)",
+  from = 0,
 }: {
   /** Unique on the page: the drawing-in masks are referenced by id. */
   id: string;
   points: RibbonPoint[];
   crossing?: number;
   edge?: string;
+  /** How many parts were drawn before this one: it waits its turn after them. */
+  from?: number;
 }) {
   const line = sample(points);
   const cut = crossing === undefined ? line.length : crossing * STEPS;
@@ -121,7 +124,7 @@ export function SmokeRibbon({
               pathLength={1}
               strokeDasharray="1.01 1.01"
               className="smoke-draw"
-              style={{ "--i": index } as React.CSSProperties}
+              style={{ "--i": from + index } as React.CSSProperties}
             />
           </mask>
           {index > 0 ? <path d={band(part.slice(4), -0.5, 0.5, 7)} fill={edge} /> : null}

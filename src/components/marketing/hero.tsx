@@ -1,79 +1,94 @@
-import Link from "next/link";
-
-import { heroExamples } from "@/components/marketing/examples";
-import { HeroScene } from "@/components/marketing/hero-scene";
+import { heroMatches } from "@/components/marketing/examples";
+import { HeroStage } from "@/components/marketing/hero-stage";
 import { type RibbonPoint, SmokeRibbon, StripeRule } from "@/components/marketing/smoke";
+import { StartButton } from "@/components/marketing/start-button";
 import { Button } from "@/components/ui/button";
-import { ATTRIBUTIONS } from "@/server/jobs/attribution";
 
-/** MANUAL has no attribution: it marks postings people typed in themselves. */
-const BOARDS = Object.values(ATTRIBUTIONS).filter((board) => board !== null);
-
-/** From the spout, once around, and out past the top right of the page. */
-const SMOKE: RibbonPoint[] = [
-  { x: 311, y: 520, width: 12 },
-  { x: 372, y: 482, width: 30 },
-  { x: 470, y: 425, width: 66 },
-  { x: 545, y: 320, width: 96 },
-  { x: 505, y: 185, width: 112 },
-  { x: 370, y: 130, width: 118 },
-  { x: 245, y: 205, width: 122 },
-  { x: 260, y: 345, width: 126 },
-  { x: 400, y: 395, width: 130 },
-  { x: 560, y: 340, width: 136 },
-  { x: 680, y: 210, width: 146 },
-  { x: 770, y: 50, width: 158 },
-  { x: 880, y: -140, width: 172 },
+/** From the spout to behind the window. In the lamp's own 300 by 196 box. */
+const FROM_LAMP: RibbonPoint[] = [
+  { x: 288, y: 52, width: 11 },
+  { x: 335, y: 28, width: 26 },
+  { x: 400, y: -20, width: 48 },
+  { x: 490, y: -66, width: 72 },
+  { x: 620, y: -90, width: 92 },
+  { x: 760, y: -100, width: 100 },
 ];
 
-export function MarketingHero() {
+/** Out from behind the window's top corner, and off the page. */
+const PAST_WINDOW: RibbonPoint[] = [
+  { x: 60, y: 580, width: 84 },
+  { x: 120, y: 450, width: 88 },
+  { x: 235, y: 365, width: 92 },
+  { x: 345, y: 280, width: 95 },
+  { x: 365, y: 160, width: 98 },
+  { x: 262, y: 82, width: 101 },
+  { x: 155, y: 150, width: 104 },
+  { x: 178, y: 272, width: 107 },
+  { x: 305, y: 310, width: 112 },
+  { x: 450, y: 215, width: 120 },
+  { x: 550, y: 50, width: 132 },
+  { x: 620, y: -130, width: 146 },
+];
+
+export function MarketingHero({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="relative overflow-clip bg-field text-field-foreground">
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-10 pb-24 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-10 lg:pt-8 lg:pb-28">
-        <div className="relative z-10">
-          <h1 className="font-display text-[clamp(3rem,1.2rem+6.2vw,6.25rem)] leading-[0.94] font-extrabold tracking-[-0.035em]">
-            See why a job fits before you apply
-          </h1>
-          <p className="mt-7 max-w-[34rem] text-lg leading-relaxed text-field-foreground/85 sm:text-xl">
-            JobGenie reads postings from four job boards, scores each one against your profile, and
-            shows you every point. Then it helps you apply.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/sign-in?mode=sign-up">Create a free account</Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="ghost"
-              className="border-2 border-field-foreground hover:bg-field-foreground hover:text-field"
-            >
-              <a href="#score">See how scoring works</a>
-            </Button>
-          </div>
-          <p className="mt-10 max-w-[34rem] text-sm leading-relaxed text-field-foreground/85">
-            Postings come from{" "}
-            {BOARDS.map((board, index, all) => (
-              <span key={board.name}>
-                {index > 0 ? (index === all.length - 1 ? " and " : ", ") : ""}
-                <a
-                  href={board.url}
-                  target="_blank"
-                  rel={board.requiresFollowedLink ? "noopener" : "noopener noreferrer"}
-                  className="rounded-sm font-semibold text-field-foreground underline decoration-field-foreground/40 underline-offset-4 hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-field-foreground focus-visible:outline-none"
-                >
-                  {board.name}
-                </a>
-              </span>
-            ))}
-            . You always apply on the original listing.
-          </p>
-        </div>
+      <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6 lg:pt-12 lg:pb-24">
+        <svg
+          viewBox="0 0 440 560"
+          className="absolute top-0 right-0 hidden w-[20rem] overflow-visible lg:block xl:w-[24rem]"
+          aria-hidden="true"
+        >
+          <SmokeRibbon id="hero-smoke-far" points={PAST_WINDOW} crossing={6} from={1} />
+        </svg>
 
-        <HeroScene
-          examples={heroExamples()}
-          smoke={<SmokeRibbon id="hero-smoke" points={SMOKE} crossing={7} />}
-        />
+        <h1 className="relative font-display text-[clamp(2.9rem,1.1rem+7.2vw,7rem)] leading-[0.94] font-extrabold tracking-[-0.04em] lg:max-w-[76%]">
+          See{" "}
+          <span className="relative isolate inline-block">
+            why
+            <svg
+              viewBox="0 0 200 30"
+              preserveAspectRatio="none"
+              className="absolute top-[88%] -left-[3%] -z-10 h-[0.24em] w-[108%] overflow-visible"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 17C48 7 110 4 196 9C140 10 96 15 62 25"
+                fill="none"
+                stroke="var(--raspberry)"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={1}
+                className="pen-draw"
+              />
+            </svg>
+          </span>{" "}
+          a job fits before you apply
+        </h1>
+
+        <div className="mt-9 lg:mt-14">
+          <HeroStage
+            {...heroMatches()}
+            lampSmoke={<SmokeRibbon id="hero-smoke" points={FROM_LAMP} />}
+          >
+            <p className="text-lg leading-relaxed text-field-foreground/85">
+              JobGenie scores postings from four job boards against your profile and shows you every
+              point. Then it helps you get ready to apply.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3 lg:flex-col lg:items-start">
+              <StartButton signedIn={signedIn} />
+              <Button
+                asChild
+                size="lg"
+                variant="ghost"
+                className="border-2 border-field-foreground hover:bg-field-foreground hover:text-field"
+              >
+                <a href="#how">See how it works</a>
+              </Button>
+            </div>
+          </HeroStage>
+        </div>
       </div>
       <StripeRule className="absolute inset-x-0 bottom-0" />
     </section>

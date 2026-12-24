@@ -32,6 +32,36 @@ test.describe("onboarding", () => {
   });
 });
 
+test.describe("someone already signed in", () => {
+  test("is offered the dashboard on the landing page, not a way to sign in", async ({
+    page,
+    signIn,
+  }) => {
+    await signIn({ onboarded: true });
+    await page.goto("/");
+
+    const dashboard = page.getByRole("banner").getByRole("link", { name: "Dashboard" });
+    await expect(dashboard).toHaveAttribute("href", "/dashboard");
+    for (const name of [/log in/i, /sign in/i, /get started/i, /create a free account/i]) {
+      await expect(page.getByRole("link", { name })).toHaveCount(0);
+    }
+  });
+
+  test("is sent past the sign-in page, to where they were going", async ({ page, signIn }) => {
+    await signIn({ onboarded: true });
+    const sentTo = async (path: string) => {
+      const response = await page.request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      return response.headers().location;
+    };
+
+    expect(await sentTo("/sign-in")).toBe("/dashboard");
+    expect(await sentTo("/sign-in?mode=sign-up")).toBe("/dashboard");
+    expect(await sentTo("/sign-in?callbackUrl=%2Fjobs")).toBe("/jobs");
+    expect(await sentTo("/sign-in?callbackUrl=%2F%2Fevil.example")).toBe("/dashboard");
+  });
+});
+
 test.describe("the admin page", () => {
   test("is a 404 to a signed-in user who is not an admin", async ({ page, signIn }) => {
     await signIn({ onboarded: true });

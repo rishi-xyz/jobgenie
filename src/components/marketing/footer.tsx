@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/globals/logo";
 import { LampShape } from "@/components/marketing/lamp";
 import { type RibbonPoint, SmokeRibbon } from "@/components/marketing/smoke";
-import { Button } from "@/components/ui/button";
+import { StartButton } from "@/components/marketing/start-button";
 
 const SMOKE: RibbonPoint[] = [
   { x: 266, y: 330, width: 12 },
@@ -26,29 +26,27 @@ const GOLD_LAMP = {
 } as React.CSSProperties;
 
 const LINKS = [
-  { href: "#score", label: "How scoring works" },
+  { href: "#how", label: "How it works" },
+  { href: "#score", label: "Scoring" },
   { href: "#what-it-does", label: "What it does" },
   { href: "#cost", label: "What it costs" },
   { href: "#questions", label: "Questions" },
 ] as const;
 
 /** The last call to act, and only links that go somewhere. */
-export function MarketingFooter() {
+export function MarketingFooter({ signedIn }: { signedIn: boolean }) {
   return (
     <footer>
-      <div className="relative overflow-clip bg-deep text-deep-foreground">
+      <div className="smoke-scroll relative overflow-clip bg-deep text-deep-foreground">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-20 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-0 lg:pt-0">
           <div className="relative z-10 lg:py-28">
             <p className="font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.025em] text-balance sm:text-5xl md:text-6xl">
               See what today&apos;s postings score for you
             </p>
-            <Button
-              asChild
-              size="lg"
+            <StartButton
+              signedIn={signedIn}
               className="mt-8 bg-marker text-marker-foreground hover:bg-marker/90"
-            >
-              <Link href="/sign-in?mode=sign-up">Create a free account</Link>
-            </Button>
+            />
           </div>
           <svg
             viewBox="0 0 640 480"
@@ -74,7 +72,7 @@ export function MarketingFooter() {
             ))}
             <li>
               <Link href="/dashboard" className="hover:text-foreground">
-                Log in
+                {signedIn ? "Dashboard" : "Log in"}
               </Link>
             </li>
           </ul>

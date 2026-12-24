@@ -1,17 +1,15 @@
-import Link from "next/link";
-
 import { LampShape } from "@/components/marketing/lamp";
-import { Button } from "@/components/ui/button";
+import { StartButton } from "@/components/marketing/start-button";
 
 /**
  * What it costs, which is nothing here: there are no plans and no billing in
  * this app. Two ways to pay for the AI, and the limits of each.
  */
-export function MarketingPricing() {
+export function MarketingPricing({ signedIn }: { signedIn: boolean }) {
   return (
     <section id="cost" className="bg-card">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
-        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="rise grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
           <h2 className="font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.025em] sm:text-5xl md:text-6xl">
             Free, up to a daily allowance
           </h2>
@@ -22,7 +20,7 @@ export function MarketingPricing() {
         </div>
 
         <div className="mt-12 grid gap-5 md:mt-16 lg:grid-cols-2">
-          <div className="flex flex-col gap-8 rounded-[2rem] bg-field p-6 text-field-foreground sm:flex-row sm:items-center sm:p-10">
+          <div className="rise flex flex-col gap-8 rounded-[2rem] bg-field p-6 text-field-foreground sm:flex-row sm:items-center sm:p-10">
             <svg
               viewBox="-4 0 308 196"
               className="w-40 shrink-0 self-start sm:w-44 sm:self-center"
@@ -38,12 +36,10 @@ export function MarketingPricing() {
                 Every account gets a number of AI tokens a day. The gauge at the top of the app
                 shows what is used, and it starts again at 00:00 UTC.
               </p>
-              <Button asChild size="lg" className="mt-6">
-                <Link href="/sign-in?mode=sign-up">Create a free account</Link>
-              </Button>
+              <StartButton signedIn={signedIn} className="mt-6" />
             </div>
           </div>
-          <div className="flex flex-col gap-8 rounded-[2rem] bg-tint-blush p-6 sm:flex-row sm:items-center sm:p-10">
+          <div className="rise flex flex-col gap-8 rounded-[2rem] bg-tint-blush p-6 sm:flex-row sm:items-center sm:p-10">
             <KeyPicture />
             <div>
               <h3 className="font-display text-3xl font-bold tracking-tight">Your own API key</h3>

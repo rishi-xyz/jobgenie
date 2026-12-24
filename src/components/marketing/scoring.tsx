@@ -1,3 +1,4 @@
+import { InView } from "@/components/marketing/in-view";
 import { MatchExample } from "@/components/marketing/match-example";
 
 /** The hero's stripes explained: the example posting, with every point shown. */
@@ -5,7 +6,7 @@ export function MarketingScoring() {
   return (
     <section id="score" className="bg-card">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
-        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="rise grid items-end gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
           <h2 className="font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.025em] sm:text-5xl md:text-6xl">
             Six colours, one score, nothing hidden
           </h2>
@@ -14,9 +15,9 @@ export function MarketingScoring() {
             posting. Choose a line to see the words that earned its points.
           </p>
         </div>
-        <div className="mt-12 md:mt-16">
+        <InView className="mt-12 md:mt-16">
           <MatchExample />
-        </div>
+        </InView>
       </div>
     </section>
   );
