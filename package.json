@@ -13,7 +13,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "db:up": "docker compose up -d --wait db && docker compose exec -T db psql -U jobgenie -d jobgenie -tAc \"SELECT 'ready: pg ' || current_setting('server_version') || ', pgvector ' || (SELECT extversion FROM pg_extension WHERE extname='vector')\"",
     "db:down": "docker compose down",
     "db:reset": "docker compose rm -fsv db && docker volume rm -f jobgenie-pgdata && bun run db:up",
